@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tabsnote</title>
+    <meta name="description" content="Tabsnote is a personal guitar tablature editor and practice studio." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      try {
+        if (localStorage.getItem('tabsnote-look') !== 'manuscript') {
+          localStorage.setItem('tabsnote-theme', 'light')
+          document.documentElement.dataset.theme = 'light'
+        } else {
+          var theme = localStorage.getItem('tabsnote-theme')
+          if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+        }
+      } catch (error) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

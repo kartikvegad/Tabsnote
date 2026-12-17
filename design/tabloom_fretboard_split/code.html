@@ -1,0 +1,464 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tabloom — Fretboard Split Studio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0037B0',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#1D4ED8',
+        'on-primary-container': '#FFFFFF',
+        'secondary': '#4D5B94',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#DCE1FF',
+        'on-secondary-container': '#002682',
+        'tertiary': '#004966',
+        'on-tertiary': '#FFFFFF',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'background': '#FEF9F0',
+        'on-background': '#1D1C16',
+        'surface': '#FEF9F0',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F8F3EA',
+        'surface-container': '#F2EDE4',
+        'surface-container-high': '#EDE8DF',
+        'surface-container-highest': '#E7E2D9',
+        'on-surface': '#1D1C16',
+        'on-surface-variant': '#494740',
+        'outline': '#7A776F',
+        'outline-variant': '#D6D0C4',
+        'inverse-surface': '#32302A',
+        'inverse-on-surface': '#F5F0E7',
+        'paper-light': '#FFFFFF',
+        'on-paper-light': '#1D1C16',
+        'paper-dark': '#1D1C16',
+        'on-paper-dark': '#FEF9F0',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'title': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+        'surface-exit': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&amp;family=Commissioner:wght@400;500;600&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-secondary-container selection:text-primary">
+
+  <div class="min-h-[1024px] flex flex-col bg-surface text-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- TOP HEADER -->
+    <header class="h-2xl shrink-0 bg-surface-container-low border-b border-outline-variant px-md flex items-center justify-between gap-md">
+      <div class="flex items-center gap-md min-w-0">
+        <div class="flex items-center gap-sm shrink-0">
+          <div class="w-xl h-xl rounded-sm bg-secondary-container border border-primary/40 flex items-center justify-center text-primary">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <line x1="2" y1="3" x2="14" y2="3" stroke="currentColor" stroke-width="1.2"></line>
+              <line x1="2" y1="6.5" x2="14" y2="6.5" stroke="currentColor" stroke-width="1.2"></line>
+              <line x1="2" y1="10" x2="14" y2="10" stroke="currentColor" stroke-width="1.2"></line>
+              <line x1="2" y1="13.5" x2="14" y2="13.5" stroke="currentColor" stroke-width="1.2"></line>
+              <circle cx="8" cy="6.5" r="2.2" fill="#1D4ED8"></circle>
+            </svg>
+          </div>
+          <span data-design-text-token="title-sm" class="font-headline text-title-sm text-on-surface tracking-tight">Tabloom</span>
+        </div>
+
+        <span class="text-outline-variant select-none">/</span>
+
+        <!-- Compact Project Switcher Pill (Replaces permanent left sidebar) -->
+        <button id="btn-project-drawer" type="button" class="inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-surface-container-lowest border border-outline-variant hover:border-outline text-title-sm font-headline text-on-surface transition-colors duration-state-change">
+          <span class="truncate max-w-[200px]">Midnight Arpeggio in D Minor</span>
+          <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">expand_more</span>
+        </button>
+
+        <span class="hidden md:inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-secondary-container text-on-secondary-container font-mono text-mono-sm">
+          Drop D · Capo 2
+        </span>
+
+        <span class="hidden sm:inline-flex items-center gap-xs text-label-sm text-on-surface-variant">
+          <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+          <span data-design-text-token="label-sm">Saved</span>
+        </span>
+      </div>
+
+      <div class="flex items-center gap-sm shrink-0">
+        <div class="hidden sm:flex items-center gap-xs pr-sm border-r border-outline-variant">
+          <button type="button" aria-label="Undo" class="inline-flex items-center justify-center w-xl h-xl rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">undo</span>
+          </button>
+          <button type="button" aria-label="Redo" class="inline-flex items-center justify-center w-xl h-xl rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">redo</span>
+          </button>
+        </div>
+
+        <button type="button" class="inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-surface-container border border-outline-variant hover:border-outline text-label-lg text-on-surface">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">tune</span>
+          <span class="hidden sm:inline font-label text-label-lg">Tuning</span>
+        </button>
+
+        <button type="button" class="inline-flex items-center gap-xs px-md py-xs rounded bg-primary-container text-on-primary-container hover:bg-primary transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">picture_as_pdf</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Export PDF</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- COMPACT HORIZONTAL TOOL RIBBON -->
+    <div class="bg-surface-container border-b border-outline-variant px-md py-xs flex flex-wrap items-center justify-between gap-sm shrink-0">
+      <div class="flex flex-wrap items-center gap-sm">
+        <div class="flex items-center gap-xs pr-sm border-r border-outline-variant">
+          <button type="button" title="Select" class="inline-flex items-center justify-center w-xl h-xl rounded-sm bg-secondary-container text-primary border border-primary/40">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">arrow_selector_tool</span>
+          </button>
+          <button type="button" title="Note Entry" class="inline-flex items-center justify-center w-xl h-xl rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">edit</span>
+          </button>
+          <button type="button" title="Eraser" class="inline-flex items-center justify-center w-xl h-xl rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">
+            <span class="material-symbols-outlined text-[17px]" aria-hidden="true">ink_eraser</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-xs pr-sm border-r border-outline-variant">
+          <button type="button" class="px-sm h-xl rounded-sm font-mono text-mono-sm text-on-surface-variant hover:bg-surface-container-high">1</button>
+          <button type="button" class="px-sm h-xl rounded-sm font-mono text-mono-sm text-on-surface-variant hover:bg-surface-container-high">1/2</button>
+          <button type="button" class="px-sm h-xl rounded-sm font-mono text-mono-sm text-on-surface-variant hover:bg-surface-container-high">1/4</button>
+          <button type="button" class="px-sm h-xl rounded-sm font-mono text-mono-sm bg-secondary-container text-primary border border-primary/40">1/8</button>
+          <button type="button" class="px-sm h-xl rounded-sm font-mono text-mono-sm text-on-surface-variant hover:bg-surface-container-high">1/16</button>
+        </div>
+
+        <div class="flex items-center gap-xs pr-sm border-r border-outline-variant">
+          <button type="button" class="px-sm h-xl rounded-sm font-mono text-mono-sm text-on-surface-variant hover:bg-surface-container-high">H</button>
+          <button type="button" class="px-sm h-xl rounded-sm font-mono text-mono-sm text-on-surface-variant hover:bg-surface-container-high">P</button>
+          <button type="button" class="px-sm h-xl rounded-sm font-mono text-mono-sm text-on-surface-variant hover:bg-surface-container-high">/</button>
+          <button type="button" class="px-sm h-xl rounded-sm font-mono text-mono-sm bg-secondary-container text-primary border border-primary/40">~</button>
+          <button type="button" class="px-sm h-xl rounded-sm font-mono text-mono-sm text-on-surface-variant hover:bg-surface-container-high">PM</button>
+        </div>
+
+        <button type="button" class="inline-flex items-center gap-xs px-sm h-xl rounded-sm text-label-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add_box</span>
+          <span class="font-label text-label-sm">Add Measure</span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-sm">
+        <div class="flex items-center gap-xs bg-surface-container-lowest border border-outline-variant rounded-sm p-xs">
+          <span class="font-label text-label-sm text-on-surface-variant px-xs">Strings</span>
+          <button type="button" data-str="4" class="str-btn px-xs py-xs rounded-sm font-mono text-mono-sm text-on-surface-variant">4</button>
+          <button type="button" data-str="5" class="str-btn px-xs py-xs rounded-sm font-mono text-mono-sm text-on-surface-variant">5</button>
+          <button type="button" data-str="6" class="str-btn px-xs py-xs rounded-sm font-mono text-mono-sm bg-secondary-container text-primary">6</button>
+          <button type="button" data-str="7" class="str-btn px-xs py-xs rounded-sm font-mono text-mono-sm text-on-surface-variant">7</button>
+          <button type="button" data-str="8" class="str-btn px-xs py-xs rounded-sm font-mono text-mono-sm text-on-surface-variant">8</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MAIN SPLIT WORKSPACE: Top Score + Compact Right Note Pill, Bottom Interactive Fretboard -->
+    <div class="flex-1 flex flex-col min-h-0">
+
+      <!-- TOP TIER: Full-Width Tablature Score + Compact Note Card -->
+      <div class="flex-1 flex flex-col lg:flex-row min-h-0 border-b border-outline-variant">
+        <!-- Score Area -->
+        <main class="flex-1 overflow-auto p-lg lg:p-xl flex flex-col gap-md">
+          <div class="flex items-center justify-between">
+            <div>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-surface-variant">Section A · Intro Arpeggio</span>
+              <h1 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">Synchronized Score &amp; Fretboard</h1>
+            </div>
+            <span id="selected-note-badge" data-design-text-token="mono-sm" class="px-sm py-xs rounded-sm bg-secondary-container border border-primary/40 font-mono text-mono-sm text-primary">Selected: String 2 (B) · Fret 10 · A4</span>
+          </div>
+
+          <!-- Dynamic Tablature Staff -->
+          <div id="tab-staff" class="min-w-[780px] select-none"></div>
+        </main>
+
+        <!-- Compact Right Note & Technique Rail (240px) -->
+        <aside class="w-full lg:w-60 shrink-0 bg-surface-container-low border-t lg:border-t-0 lg:border-l border-outline-variant p-md flex flex-col gap-md">
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-surface-variant">Note Inspector</span>
+            <span id="insp-pitch-pill" class="font-mono text-mono-sm text-primary">A4</span>
+          </div>
+
+          <div class="p-sm rounded bg-surface-container-lowest border border-outline-variant flex items-center justify-between">
+            <span class="font-label text-label-sm text-on-surface-variant">Fret</span>
+            <div class="flex items-center gap-xs">
+              <button id="btn-fret-down" type="button" class="w-xl h-xl rounded-sm bg-surface-container hover:bg-surface-container-high font-mono text-mono-md text-on-surface">-</button>
+              <span id="insp-fret-num" class="w-8 text-center font-mono text-mono-lg text-primary tabular-nums">10</span>
+              <button id="btn-fret-up" type="button" class="w-xl h-xl rounded-sm bg-surface-container hover:bg-surface-container-high font-mono text-mono-md text-on-surface">+</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <span class="font-label text-label-sm text-on-surface-variant">Articulation</span>
+            <div class="grid grid-cols-2 gap-xs">
+              <button type="button" class="px-sm py-xs rounded-sm bg-surface-container-lowest border border-outline-variant text-left font-body text-body-sm text-on-surface-variant hover:text-on-surface">Hammer H</button>
+              <button type="button" class="px-sm py-xs rounded-sm bg-surface-container-lowest border border-outline-variant text-left font-body text-body-sm text-on-surface-variant hover:text-on-surface">Pull-off P</button>
+              <button type="button" class="px-sm py-xs rounded-sm bg-secondary-container border border-primary/40 text-left font-body text-body-sm text-primary">Vibrato ~</button>
+              <button type="button" class="px-sm py-xs rounded-sm bg-surface-container-lowest border border-outline-variant text-left font-body text-body-sm text-on-surface-variant hover:text-on-surface">Slide /</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- BOTTOM TIER: LIVE INTERACTIVE 15-FRET GUITAR NECK -->
+      <section aria-label="Interactive fretboard" class="bg-surface-container-low p-md lg:px-xl border-b border-outline-variant shrink-0">
+        <div class="flex items-center justify-between mb-sm">
+          <div class="flex items-center gap-sm">
+            <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">piano</span>
+            <span data-design-text-token="title-sm" class="font-headline text-title-sm text-on-surface">Interactive Fretboard</span>
+            <span data-design-text-token="body-sm" class="hidden sm:inline font-body text-body-sm text-on-surface-variant">Click any fret to place or update the selected note</span>
+          </div>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary">Capo: Fret 2</span>
+        </div>
+
+        <div id="fretboard-neck" class="overflow-x-auto pb-xs">
+          <!-- Rendered by JS -->
+        </div>
+      </section>
+    </div>
+
+    <!-- BOTTOM TRANSPORT BAR -->
+    <footer class="h-[52px] shrink-0 bg-surface-container-low px-md flex items-center justify-between gap-md">
+      <div class="flex items-center gap-sm">
+        <button id="btn-play" type="button" aria-label="Play" class="inline-flex items-center justify-center w-xl h-xl rounded bg-primary-container text-on-primary-container hover:bg-primary">
+          <span id="play-icon" class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_arrow</span>
+        </button>
+        <button id="btn-stop" type="button" aria-label="Stop" class="inline-flex items-center justify-center w-xl h-xl rounded bg-surface-container-high text-on-surface-variant border border-outline-variant">
+          <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">stop</span>
+        </button>
+        <span id="pos-readout" class="px-sm py-xs rounded-sm bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface tabular-nums">00:00.0 · M1 B1</span>
+      </div>
+
+      <div class="flex items-center gap-md">
+        <span class="px-sm py-xs rounded-sm bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface tabular-nums">124 BPM · 4/4</span>
+        <button type="button" class="inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-secondary-container text-primary border border-primary/40 font-label text-label-sm">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">timer</span>
+          <span>Click</span>
+        </button>
+      </div>
+
+      <div class="hidden sm:flex items-center gap-sm">
+        <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">volume_up</span>
+        <input type="range" min="0" max="100" value="80" aria-label="Master volume" class="w-20 accent-primary-container">
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const TUNINGS = {
+        4: ['G', 'D', 'A', 'E'],
+        5: ['G', 'D', 'A', 'E', 'B'],
+        6: ['e', 'B', 'G', 'D', 'A', 'D'],
+        7: ['e', 'B', 'G', 'D', 'A', 'E', 'B'],
+        8: ['e', 'B', 'G', 'D', 'A', 'E', 'B', 'F#']
+      };
+
+      const state = {
+        strings: 6,
+        selected: { m: 0, c: 2, s: 1 },
+        measures: [
+          [{ s: 5, f: 0 }, { s: 3, f: 7 }, { s: 1, f: 10, tech: '~' }, { s: 2, f: 9 }, { s: 0, f: 0 }, { s: 1, f: 8, tech: 'p' }, { s: 2, f: 7 }, { s: 3, f: 0 }],
+          [{ s: 4, f: 3 }, { s: 3, f: 5 }, { s: 1, f: 6, tech: 'h' }, { s: 1, f: 8 }, { s: 0, f: 5 }, { s: 2, f: 5 }, { s: 3, f: 5 }, { s: 4, f: 3 }],
+          [{ s: 5, f: 5 }, { s: 3, f: 7 }, { s: 2, f: 7, tech: '/' }, { s: 2, f: 9 }, { s: 1, f: 8 }, { s: 0, f: 10, tech: '~' }, { s: 1, f: 8 }, { s: 2, f: 7 }],
+          [{ s: 5, f: 0 }, { s: 5, f: 0 }, { s: 3, f: 12 }, { s: 2, f: 10 }, { s: 1, f: 10 }, { s: 0, f: 12, tech: '~' }, null, null]
+        ]
+      };
+
+      function renderAll() {
+        const labels = TUNINGS[state.strings];
+        const selNote = state.measures[state.selected.m][state.selected.c];
+        const activeFret = selNote && selNote.s === state.selected.s ? selNote.f : 0;
+
+        document.getElementById('insp-fret-num').textContent = activeFret;
+        document.getElementById('selected-note-badge').textContent =
+          `Selected: String ${state.selected.s + 1} (${labels[state.selected.s]}) · Fret ${activeFret}`;
+
+        // Render Staff
+        let staffHtml = `<div class="flex items-stretch border border-outline-variant rounded bg-surface-container-lowest overflow-hidden">`;
+        staffHtml += `<div class="w-14 shrink-0 bg-surface-container-low border-r-2 border-outline flex flex-col">
+          <div class="h-6 border-b border-outline-variant flex items-center justify-center font-mono text-mono-sm text-on-surface-variant">TAB</div>`;
+        for (let s = 0; s < state.strings; s++) {
+          staffHtml += `<div class="h-7 flex items-center justify-center font-mono text-mono-sm text-on-surface border-b border-outline-variant/40 last:border-b-0">${labels[s]}</div>`;
+        }
+        staffHtml += `</div><div class="flex-1 grid grid-cols-4">`;
+
+        state.measures.forEach((cols, mIdx) => {
+          staffHtml += `<div class="border-r border-outline last:border-r-0 flex flex-col">
+            <div class="h-6 border-b border-outline-variant px-sm flex items-center justify-between bg-surface-container-low/60">
+              <span class="font-mono text-mono-sm text-on-surface-variant">M${mIdx + 1}</span>
+              <span class="font-mono text-mono-sm text-on-surface-variant">4/4</span>
+            </div>`;
+          for (let s = 0; s < state.strings; s++) {
+            staffHtml += `<div class="h-7 relative grid grid-cols-8 items-center">
+              <div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div>`;
+            for (let c = 0; c < 8; c++) {
+              const note = cols[c];
+              const hasNote = note && note.s === s;
+              const isSel = state.selected.m === mIdx && state.selected.c === c && state.selected.s === s;
+              let pill = '';
+              if (hasNote) {
+                const tech = note.tech ? `<span class="text-primary ml-0.5">${note.tech}</span>` : '';
+                pill = isSel
+                  ? `<span class="px-1.5 py-0.5 rounded-sm bg-secondary-container border border-primary font-mono text-mono-sm text-primary leading-none">${note.f}${tech}</span>`
+                  : `<span class="px-1.5 py-0.5 rounded-sm bg-surface-container-lowest font-mono text-mono-sm text-on-surface leading-none">${note.f}${tech}</span>`;
+              } else if (isSel) {
+                pill = `<span class="w-4 h-4 rounded-sm border border-primary bg-secondary-container"></span>`;
+              }
+              staffHtml += `<div data-m="${mIdx}" data-c="${c}" data-s="${s}" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer">${pill}</div>`;
+            }
+            staffHtml += `</div>`;
+          }
+          staffHtml += `</div>`;
+        });
+        staffHtml += `</div></div>`;
+        document.getElementById('tab-staff').innerHTML = staffHtml;
+
+        // Render 15-Fret Interactive Neck
+        const inlays = [3, 5, 7, 9, 12, 15];
+        let neckHtml = `<div class="min-w-[820px] rounded border border-outline-variant bg-surface-container-lowest overflow-hidden">`;
+        // Fret numbers header
+        neckHtml += `<div class="grid grid-cols-[repeat(16,minmax(0,1fr))] bg-surface-container border-b border-outline-variant">`;
+        for (let f = 0; f <= 15; f++) {
+          const isCapo = f === 2;
+          neckHtml += `<div class="py-xs text-center font-mono text-mono-sm ${isCapo ? 'bg-secondary-container text-primary font-semibold' : 'text-on-surface-variant'}">${f === 0 ? 'Open' : f}</div>`;
+        }
+        neckHtml += `</div>`;
+
+        for (let s = 0; s < state.strings; s++) {
+          neckHtml += `<div class="grid grid-cols-[repeat(16,minmax(0,1fr))] relative h-7 items-center border-b border-outline-variant/40 last:border-b-0">`;
+          neckHtml += `<div class="absolute inset-x-0 top-1/2 h-px bg-outline/50 pointer-events-none"></div>`;
+          for (let f = 0; f <= 15; f++) {
+            const isSelectedCell = s === state.selected.s && f === activeFret;
+            const isInlay = s === Math.floor(state.strings / 2) && inlays.includes(f);
+            const isCapoBar = f === 2;
+            neckHtml += `<button type="button" data-neck-s="${s}" data-neck-f="${f}" class="neck-cell relative z-10 h-full flex items-center justify-center border-r ${f === 0 ? 'border-r-2 border-outline bg-surface-container-low' : isCapoBar ? 'border-r-2 border-primary bg-secondary-container/30' : 'border-outline-variant'} hover:bg-secondary-container/40">
+              ${isSelectedCell ? `<span class="w-5 h-5 rounded-full bg-primary-container text-on-primary-container font-mono text-mono-sm flex items-center justify-center">${f}</span>` : isInlay ? `<span class="w-2 h-2 rounded-full bg-outline-variant"></span>` : ''}
+            </button>`;
+          }
+          neckHtml += `</div>`;
+        }
+        neckHtml += `</div>`;
+        document.getElementById('fretboard-neck').innerHTML = neckHtml;
+
+        document.querySelectorAll('.tab-cell').forEach(el => {
+          el.addEventListener('click', () => {
+            state.selected = { m: +el.dataset.m, c: +el.dataset.c, s: +el.dataset.s };
+            if (!state.measures[state.selected.m][state.selected.c]) {
+              state.measures[state.selected.m][state.selected.c] = { s: state.selected.s, f: 0 };
+            }
+            renderAll();
+          });
+        });
+
+        document.querySelectorAll('.neck-cell').forEach(el => {
+          el.addEventListener('click', () => {
+            const s = +el.dataset.neckS;
+            const f = +el.dataset.neckF;
+            state.selected.s = s;
+            state.measures[state.selected.m][state.selected.c] = { s, f };
+            renderAll();
+          });
+        });
+      }
+
+      document.querySelectorAll('.str-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          state.strings = +b.dataset.str;
+          if (state.selected.s >= state.strings) state.selected.s = state.strings - 1;
+          document.querySelectorAll('.str-btn').forEach(x => {
+            x.className = +x.dataset.str === state.strings
+              ? 'str-btn px-xs py-xs rounded-sm font-mono text-mono-sm bg-secondary-container text-primary'
+              : 'str-btn px-xs py-xs rounded-sm font-mono text-mono-sm text-on-surface-variant';
+          });
+          renderAll();
+        });
+      });
+
+      document.getElementById('btn-fret-up').addEventListener('click', () => {
+        const note = state.measures[state.selected.m][state.selected.c];
+        if (note) { note.f = Math.min(24, note.f + 1); renderAll(); }
+      });
+      document.getElementById('btn-fret-down').addEventListener('click', () => {
+        const note = state.measures[state.selected.m][state.selected.c];
+        if (note) { note.f = Math.max(0, note.f - 1); renderAll(); }
+      });
+
+      renderAll();
+    })();
+  </script>
+
+
+</body></html>

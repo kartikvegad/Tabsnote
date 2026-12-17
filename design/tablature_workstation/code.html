@@ -1,0 +1,1031 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fretline — Tablature Workstation</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#0037B0',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#1D4ED8',
+        'on-primary-container': '#FFFFFF',
+        'secondary': '#4D5B94',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#DCE1FF',
+        'on-secondary-container': '#002682',
+        'tertiary': '#004966',
+        'on-tertiary': '#FFFFFF',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD6',
+        'on-error-container': '#93000A',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'background': '#FEF9F0',
+        'on-background': '#1D1C16',
+        'surface': '#FEF9F0',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F8F3EA',
+        'surface-container': '#F2EDE4',
+        'surface-container-high': '#EDE8DF',
+        'surface-container-highest': '#E7E2D9',
+        'on-surface': '#1D1C16',
+        'on-surface-variant': '#494740',
+        'outline': '#7A776F',
+        'outline-variant': '#D6D0C4',
+        'inverse-surface': '#32302A',
+        'inverse-on-surface': '#F5F0E7',
+        'paper-light': '#FFFFFF',
+        'on-paper-light': '#1D1C16',
+        'paper-dark': '#1D1C16',
+        'on-paper-dark': '#FEF9F0',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Schibsted Grotesk"', 'sans-serif'],
+        'title': ['"Schibsted Grotesk"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '500' }],
+        'mono-lg': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '180ms',
+        'surface-exit': '120ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&amp;family=Commissioner:wght@400;500;600&amp;family=Source+Code+Pro:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    /* Custom subtle scrollbars for workstation */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F2EDE4; }
+    ::-webkit-scrollbar-thumb { background: #D6D0C4; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #7A776F; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-secondary-container selection:text-primary">
+
+  <div id="app-shell" class="min-h-[1024px] flex flex-col bg-surface text-on-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- TOP HEADER (48px) -->
+    <header class="h-2xl shrink-0 bg-surface-container-low border-b border-outline-variant px-md flex items-center justify-between gap-md z-30">
+      <!-- Left: Sidebar toggle + Logo + Editable Project Title + Save state -->
+      <div class="flex items-center gap-md min-w-0">
+        <button id="btn-toggle-sidebar" type="button" aria-label="Toggle library sidebar" title="Toggle sidebar" class="inline-flex items-center justify-center w-xl h-xl rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+        </button>
+
+        <div class="flex items-center gap-sm shrink-0">
+          <div class="w-xl h-xl rounded-sm bg-secondary-container border border-primary/40 flex items-center justify-center text-primary">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <line x1="2" y1="3" x2="14" y2="3" stroke="currentColor" stroke-width="1.2"></line>
+              <line x1="2" y1="6.5" x2="14" y2="6.5" stroke="currentColor" stroke-width="1.2"></line>
+              <line x1="2" y1="10" x2="14" y2="10" stroke="currentColor" stroke-width="1.2"></line>
+              <line x1="2" y1="13.5" x2="14" y2="13.5" stroke="currentColor" stroke-width="1.2"></line>
+              <circle cx="8" cy="6.5" r="2.2" fill="#1D4ED8"></circle>
+            </svg>
+          </div>
+          <span data-design-text-token="title-sm" class="font-headline text-title-sm text-on-surface tracking-tight">Tabloom</span>
+        </div>
+
+        <span class="text-outline-variant select-none">/</span>
+
+        <div class="flex items-center gap-sm min-w-0">
+          <input id="project-title-input" type="text" value="Midnight Arpeggio in D Minor" aria-label="Composition title" class="bg-transparent border border-transparent hover:border-outline-variant focus:border-primary focus:ring-1 focus:ring-primary focus:bg-surface-container-lowest rounded-sm px-sm py-xs font-headline text-title-sm text-on-surface focus:outline-none w-56 sm:w-64 truncate transition-colors duration-state-change">
+          <span id="autosave-badge" class="hidden sm:inline-flex items-center gap-xs text-label-sm text-on-surface-variant shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-success"></span>
+            <span data-design-text-token="label-sm">Saved</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Right: Undo/Redo, Inspector toggle, Settings, Export PDF -->
+      <div class="flex items-center gap-xs sm:gap-sm shrink-0">
+        <div class="hidden sm:flex items-center gap-xs pr-sm border-r border-outline-variant">
+          <button id="btn-undo" type="button" aria-label="Undo" title="Undo (Cmd+Z)" class="inline-flex items-center justify-center w-xl h-xl rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">undo</span>
+          </button>
+          <button id="btn-redo" type="button" aria-label="Redo" title="Redo (Cmd+Shift+Z)" class="inline-flex items-center justify-center w-xl h-xl rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">redo</span>
+          </button>
+        </div>
+
+        <button id="btn-toggle-inspector" type="button" aria-label="Toggle inspector" title="Toggle inspector" class="inline-flex items-center justify-center w-xl h-xl rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">tune</span>
+        </button>
+
+        <button id="btn-open-settings" type="button" aria-label="Instrument and workspace settings" title="Instrument Settings" class="inline-flex items-center justify-center w-xl h-xl rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">settings</span>
+        </button>
+
+        <!-- COMPONENT: button-with-icon -->
+        <button id="btn-export-pdf" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-xs px-md py-xs rounded bg-primary-container text-on-primary-container hover:bg-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">picture_as_pdf</span>
+          <span data-design-text-token="label-lg" class="font-label text-label-lg">Export PDF</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- WORKSPACE BODY (Left Sidebar + Main Editor + Right Inspector) -->
+    <div class="flex-1 flex min-h-0 relative overflow-hidden">
+
+      <!-- LEFT SIDEBAR (240px, collapsible) -->
+      <aside id="left-sidebar" aria-label="Compositions and presets" class="w-60 shrink-0 bg-surface-container-low border-r border-outline-variant flex flex-col justify-between overflow-y-auto transition-all duration-surface-enter">
+        <div class="p-md flex flex-col gap-lg">
+          <!-- New Composition -->
+          <button id="btn-new-composition" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="w-full inline-flex items-center justify-center gap-sm px-md py-sm rounded bg-surface-container-high text-on-surface border border-outline-variant hover:border-outline hover:bg-surface-container-highest transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">add</span>
+            <span data-design-text-token="label-lg" class="font-label text-label-lg">New Composition</span>
+          </button>
+
+          <!-- Search -->
+          <div class="relative flex items-center">
+            <span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute left-sm pointer-events-none" aria-hidden="true">search</span>
+            <input id="sidebar-search" type="search" placeholder="Search tabs, tunings..." aria-label="Search compositions and tunings" class="w-full pl-xl pr-sm py-xs rounded bg-surface-container-lowest border border-outline-variant text-body-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+          </div>
+
+          <!-- Recent Projects -->
+          <section class="flex flex-col gap-xs">
+            <div class="flex items-center justify-between px-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-surface-variant">Recent Projects</span>
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface-variant">3</span>
+            </div>
+            <ul class="flex flex-col gap-xs" id="recent-list">
+              <li>
+                <button type="button" data-project="Midnight Arpeggio in D Minor" class="w-full text-left px-sm py-sm rounded bg-surface-container-high border border-outline-variant text-on-surface flex flex-col gap-xs">
+                  <div class="flex items-center justify-between gap-xs">
+                    <span data-design-text-token="title-sm" class="font-headline text-title-sm truncate">Midnight Arpeggio</span>
+                    <span class="w-1.5 h-1.5 rounded-full bg-primary shrink-0"></span>
+                  </div>
+                  <div class="flex items-center justify-between text-on-surface-variant">
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">Drop D · 6 str</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">124 BPM</span>
+                  </div>
+                </button>
+              </li>
+              <li>
+                <button type="button" data-project="Glass Harmonics Etude" class="w-full text-left px-sm py-sm rounded hover:bg-surface-container border border-transparent text-on-surface-variant hover:text-on-surface flex flex-col gap-xs transition-colors duration-state-change">
+                  <span data-design-text-token="title-sm" class="font-headline text-title-sm truncate">Glass Harmonics Etude</span>
+                  <div class="flex items-center justify-between">
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">DADGAD · 6 str</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">92 BPM</span>
+                  </div>
+                </button>
+              </li>
+              <li>
+                <button type="button" data-project="Subterranean Groove" class="w-full text-left px-sm py-sm rounded hover:bg-surface-container border border-transparent text-on-surface-variant hover:text-on-surface flex flex-col gap-xs transition-colors duration-state-change">
+                  <span data-design-text-token="title-sm" class="font-headline text-title-sm truncate">Subterranean Groove</span>
+                  <div class="flex items-center justify-between">
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">Std B · 7 str</span>
+                    <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">138 BPM</span>
+                  </div>
+                </button>
+              </li>
+            </ul>
+          </section>
+
+          <!-- All Compositions -->
+          <section class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-surface-variant px-xs">All Compositions</span>
+            <ul class="flex flex-col gap-xs text-body-sm">
+              <li>
+                <button type="button" class="w-full flex items-center justify-between px-sm py-xs rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+                  <span class="truncate">Autumn Fingerstyle</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant">4/4</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="w-full flex items-center justify-between px-sm py-xs rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+                  <span class="truncate">Polyphonic Riff #4</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant">7/8</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="w-full flex items-center justify-between px-sm py-xs rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors duration-state-change">
+                  <span class="truncate">Jazz Bass Walking Line</span>
+                  <span class="font-mono text-mono-sm text-on-surface-variant">4/4</span>
+                </button>
+              </li>
+            </ul>
+          </section>
+
+          <!-- Saved Tuning Presets -->
+          <section class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-surface-variant px-xs">Saved Tuning Presets</span>
+            <div class="flex flex-col gap-xs" id="tuning-presets-list">
+              <button type="button" data-tuning="Drop D" data-strings="6" class="tuning-preset-btn w-full flex items-center justify-between px-sm py-xs rounded bg-surface-container text-on-surface border border-outline-variant hover:border-outline transition-colors duration-state-change">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Drop D</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary">D A D G B e</span>
+              </button>
+              <button type="button" data-tuning="Standard E" data-strings="6" class="tuning-preset-btn w-full flex items-center justify-between px-sm py-xs rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface border border-transparent transition-colors duration-state-change">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">Standard E</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">E A D G B e</span>
+              </button>
+              <button type="button" data-tuning="DADGAD" data-strings="6" class="tuning-preset-btn w-full flex items-center justify-between px-sm py-xs rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface border border-transparent transition-colors duration-state-change">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">DADGAD</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">D A D G A d</span>
+              </button>
+              <button type="button" data-tuning="4-Str Bass" data-strings="4" class="tuning-preset-btn w-full flex items-center justify-between px-sm py-xs rounded hover:bg-surface-container text-on-surface-variant hover:text-on-surface border border-transparent transition-colors duration-state-change">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm">4-Str Bass</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">E A D G</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Instruments -->
+          <section class="flex flex-col gap-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-surface-variant px-xs">Instruments</span>
+            <div class="grid grid-cols-2 gap-xs">
+              <button type="button" data-strings="6" class="inst-quick-btn px-sm py-xs rounded bg-surface-container-high border border-outline-variant text-left text-body-sm text-on-surface">6-Str Guitar</button>
+              <button type="button" data-strings="4" class="inst-quick-btn px-sm py-xs rounded bg-surface-container border border-outline-variant text-left text-body-sm text-on-surface-variant hover:text-on-surface">4-Str Bass</button>
+              <button type="button" data-strings="7" class="inst-quick-btn px-sm py-xs rounded bg-surface-container border border-outline-variant text-left text-body-sm text-on-surface-variant hover:text-on-surface">7-Str Guitar</button>
+              <button type="button" data-strings="8" class="inst-quick-btn px-sm py-xs rounded bg-surface-container border border-outline-variant text-left text-body-sm text-on-surface-variant hover:text-on-surface">8-Str Guitar</button>
+            </div>
+          </section>
+        </div>
+      </aside>
+
+      <!-- MAIN EDITOR (Occupies 65-75% of workspace) -->
+      <main class="flex-1 min-w-0 flex flex-col bg-surface relative">
+
+        <!-- COMPACT EDITING TOOLBAR -->
+        <div class="bg-surface-container border-b border-outline-variant px-md py-xs flex flex-wrap items-center justify-between gap-sm shrink-0">
+          <div class="flex flex-wrap items-center gap-sm">
+            <!-- Group 1: Selection & Editing -->
+            <div class="flex items-center gap-xs pr-sm border-r border-outline-variant" role="group" aria-label="Selection and editing tools">
+              <button type="button" data-tool="select" title="Select Note (V)" class="tool-btn inline-flex items-center justify-center w-xl h-xl rounded-sm bg-secondary-container text-primary border border-primary/40">
+                <span class="material-symbols-outlined text-[17px]" aria-hidden="true">arrow_selector_tool</span>
+              </button>
+              <button type="button" data-tool="pencil" title="Note Entry (N)" class="tool-btn inline-flex items-center justify-center w-xl h-xl rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">
+                <span class="material-symbols-outlined text-[17px]" aria-hidden="true">edit</span>
+              </button>
+              <button type="button" data-tool="eraser" title="Erase Note (E)" class="tool-btn inline-flex items-center justify-center w-xl h-xl rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">
+                <span class="material-symbols-outlined text-[17px]" aria-hidden="true">ink_eraser</span>
+              </button>
+            </div>
+
+            <!-- Group 2: Note Duration -->
+            <div class="flex items-center gap-xs pr-sm border-r border-outline-variant" role="group" aria-label="Note duration">
+              <button type="button" data-dur="1" title="Whole Note" class="dur-btn px-sm h-xl rounded-sm font-mono text-mono-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">1</button>
+              <button type="button" data-dur="2" title="Half Note" class="dur-btn px-sm h-xl rounded-sm font-mono text-mono-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">1/2</button>
+              <button type="button" data-dur="4" title="Quarter Note" class="dur-btn px-sm h-xl rounded-sm font-mono text-mono-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">1/4</button>
+              <button type="button" data-dur="8" title="Eighth Note" class="dur-btn px-sm h-xl rounded-sm font-mono text-mono-sm bg-secondary-container text-primary border border-primary/40">1/8</button>
+              <button type="button" data-dur="16" title="Sixteenth Note" class="dur-btn px-sm h-xl rounded-sm font-mono text-mono-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">1/16</button>
+            </div>
+
+            <!-- Group 3: Musical Techniques -->
+            <div class="flex items-center gap-xs pr-sm border-r border-outline-variant" role="group" aria-label="Guitar techniques">
+              <button type="button" data-tech="h" title="Hammer-on (H)" class="tech-btn px-sm h-xl rounded-sm font-mono text-mono-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">H</button>
+              <button type="button" data-tech="p" title="Pull-off (P)" class="tech-btn px-sm h-xl rounded-sm font-mono text-mono-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">P</button>
+              <button type="button" data-tech="/" title="Slide (/)" class="tech-btn px-sm h-xl rounded-sm font-mono text-mono-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">/</button>
+              <button type="button" data-tech="b" title="Bend (B)" class="tech-btn px-sm h-xl rounded-sm font-mono text-mono-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">b</button>
+              <button type="button" data-tech="~" title="Vibrato (~)" class="tech-btn px-sm h-xl rounded-sm font-mono text-mono-sm bg-secondary-container text-primary border border-primary/40">~</button>
+              <button type="button" data-tech="PM" title="Palm Mute (PM)" class="tech-btn px-sm h-xl rounded-sm font-mono text-mono-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">PM</button>
+            </div>
+
+            <!-- Group 4: Measure Operations -->
+            <div class="flex items-center gap-xs" role="group" aria-label="Measure operations">
+              <button id="btn-add-measure" type="button" title="Add Measure" class="inline-flex items-center gap-xs px-sm h-xl rounded-sm text-label-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add_box</span>
+                <span data-design-text-token="label-sm" class="hidden md:inline font-label text-label-sm">Measure</span>
+              </button>
+              <button id="btn-duplicate-measure" type="button" title="Duplicate Measure" class="inline-flex items-center justify-center w-xl h-xl rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">content_copy</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Group 5: String Count, Density & Zoom -->
+          <div class="flex items-center gap-sm">
+            <!-- String Count Switcher (4, 5, 6, 7, 8) -->
+            <div class="hidden xl:flex items-center gap-xs bg-surface-container-lowest border border-outline-variant rounded-sm p-xs" role="group" aria-label="String count">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant px-xs">Strings</span>
+              <button type="button" data-str-count="4" class="str-count-btn px-xs py-xs rounded-sm font-mono text-mono-sm text-on-surface-variant hover:text-on-surface">4</button>
+              <button type="button" data-str-count="5" class="str-count-btn px-xs py-xs rounded-sm font-mono text-mono-sm text-on-surface-variant hover:text-on-surface">5</button>
+              <button type="button" data-str-count="6" class="str-count-btn px-xs py-xs rounded-sm font-mono text-mono-sm bg-surface-container-high text-primary">6</button>
+              <button type="button" data-str-count="7" class="str-count-btn px-xs py-xs rounded-sm font-mono text-mono-sm text-on-surface-variant hover:text-on-surface">7</button>
+              <button type="button" data-str-count="8" class="str-count-btn px-xs py-xs rounded-sm font-mono text-mono-sm text-on-surface-variant hover:text-on-surface">8</button>
+            </div>
+
+            <!-- Density Toggle -->
+            <div class="flex items-center bg-surface-container-lowest border border-outline-variant rounded-sm p-xs">
+              <button id="btn-density-compact" type="button" title="Compact density" class="px-sm py-xs rounded-sm font-label text-label-sm text-on-surface-variant hover:text-on-surface">Compact</button>
+              <button id="btn-density-comfortable" type="button" title="Comfortable density" class="px-sm py-xs rounded-sm font-label text-label-sm bg-surface-container-high text-primary">Comfortable</button>
+            </div>
+
+            <!-- Zoom Controls -->
+            <div class="flex items-center gap-xs bg-surface-container-lowest border border-outline-variant rounded-sm px-xs py-xs">
+              <button id="btn-zoom-out" type="button" aria-label="Zoom out" class="w-lg h-lg inline-flex items-center justify-center rounded-sm text-on-surface-variant hover:text-on-surface">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">remove</span>
+              </button>
+              <span id="zoom-readout" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-on-surface tabular-nums w-10 text-center">100%</span>
+              <button id="btn-zoom-in" type="button" aria-label="Zoom in" class="w-lg h-lg inline-flex items-center justify-center rounded-sm text-on-surface-variant hover:text-on-surface">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">add</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TABLATURE CANVAS AREA -->
+        <div class="flex-1 overflow-auto p-lg lg:p-xl relative" id="canvas-scroll-area">
+          <!-- Composition Metadata Header Strip -->
+          <div class="flex flex-wrap items-center justify-between gap-md mb-xl pb-md border-b border-outline-variant">
+            <div class="flex items-center gap-lg">
+              <div>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-surface-variant block">Section A · Intro Arpeggio</span>
+                <span data-design-text-token="mono-sm" id="canvas-tuning-summary" class="font-mono text-mono-sm text-on-surface">Tuning: Drop D (D2 A2 D3 G3 B3 E4) · Capo: Fret 2</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-md text-on-surface-variant">
+              <span data-design-text-token="mono-sm" class="font-mono text-mono-sm">Click any fret to select · Type 0–24 to edit</span>
+            </div>
+          </div>
+
+          <!-- FLOATING CONTEXTUAL TOOLBAR (when a note is selected) -->
+          <div id="floating-note-toolbar" class="inline-flex items-center gap-xs px-sm py-xs rounded-md bg-surface-container-high border border-outline mb-lg" role="toolbar" aria-label="Selected note quick actions">
+            <span data-design-text-token="mono-sm" id="float-note-label" class="font-mono text-mono-sm text-primary px-xs">S2 · F10</span>
+            <span class="w-px h-4 bg-outline-variant"></span>
+            <button id="float-fret-down" type="button" title="Fret -1" class="w-xl h-xl rounded-sm inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest font-mono text-mono-sm">-1</button>
+            <button id="float-fret-up" type="button" title="Fret +1" class="w-xl h-xl rounded-sm inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest font-mono text-mono-sm">+1</button>
+            <span class="w-px h-4 bg-outline-variant"></span>
+            <button type="button" data-float-tech="h" class="px-sm h-xl rounded-sm font-mono text-mono-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest">H</button>
+            <button type="button" data-float-tech="p" class="px-sm h-xl rounded-sm font-mono text-mono-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest">P</button>
+            <button type="button" data-float-tech="~" class="px-sm h-xl rounded-sm font-mono text-mono-sm bg-secondary-container text-primary">~</button>
+            <button type="button" data-float-tech="/" class="px-sm h-xl rounded-sm font-mono text-mono-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-highest">/</button>
+            <span class="w-px h-4 bg-outline-variant"></span>
+            <button id="float-delete-note" type="button" title="Delete note" class="w-xl h-xl rounded-sm inline-flex items-center justify-center text-error hover:bg-error-container hover:text-on-error-container">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span>
+            </button>
+          </div>
+
+          <!-- TYPESET TABLATURE STAFF CONTAINER (Rendered dynamically for 4-8 strings) -->
+          <div id="tablature-staff-wrapper" class="min-w-[880px] relative select-none" style="transform: scale(1); transform-origin: left top;"><div class="flex items-stretch border border-outline-variant rounded bg-surface-container-lowest/60 overflow-hidden"><div class="w-16 shrink-0 bg-surface-container-low border-r-2 border-outline flex flex-col"><div class="h-7 border-b border-outline-variant flex items-center justify-center font-mono text-mono-sm text-on-surface-variant">TAB</div><div style="height:32px" class="flex items-center justify-between px-sm font-mono text-mono-sm text-on-surface-variant border-b border-outline-variant/30 last:border-b-0">
+            <span class="text-on-surface-variant">1</span>
+            <span class="text-on-surface">e</span>
+          </div><div style="height:32px" class="flex items-center justify-between px-sm font-mono text-mono-sm text-on-surface-variant border-b border-outline-variant/30 last:border-b-0">
+            <span class="text-on-surface-variant">2</span>
+            <span class="text-on-surface">B</span>
+          </div><div style="height:32px" class="flex items-center justify-between px-sm font-mono text-mono-sm text-on-surface-variant border-b border-outline-variant/30 last:border-b-0">
+            <span class="text-on-surface-variant">3</span>
+            <span class="text-on-surface">G</span>
+          </div><div style="height:32px" class="flex items-center justify-between px-sm font-mono text-mono-sm text-on-surface-variant border-b border-outline-variant/30 last:border-b-0">
+            <span class="text-on-surface-variant">4</span>
+            <span class="text-on-surface">D</span>
+          </div><div style="height:32px" class="flex items-center justify-between px-sm font-mono text-mono-sm text-on-surface-variant border-b border-outline-variant/30 last:border-b-0">
+            <span class="text-on-surface-variant">5</span>
+            <span class="text-on-surface">A</span>
+          </div><div style="height:32px" class="flex items-center justify-between px-sm font-mono text-mono-sm text-on-surface-variant border-b border-outline-variant/30 last:border-b-0">
+            <span class="text-on-surface-variant">6</span>
+            <span class="text-on-surface">D</span>
+          </div><div class="h-7 border-t border-outline-variant flex items-center justify-center font-mono text-mono-sm text-on-surface-variant">4/4</div></div><div class="flex-1 grid grid-cols-4"><div class="border-r border-outline flex flex-col relative "><div class="h-7 border-b border-outline-variant px-sm flex items-center justify-between bg-surface-container-low/50">
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">M1</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant">1 · 2 · 3 · 4</span>
+          </div><div class="relative flex flex-col"><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="0" data-c="0" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="0" data-c="1" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="0" data-c="2" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="0" data-c="3" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="0" data-c="4" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">0</span></div><div data-m="0" data-c="5" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="0" data-c="6" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="0" data-c="7" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div></div><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="0" data-c="0" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="0" data-c="1" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="0" data-c="2" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "><span class="px-1.5 py-0.5 rounded-sm bg-secondary-container border border-primary font-mono text-mono-md text-primary tabular-nums leading-none">10<span class="text-primary ml-0.5 text-mono-sm">~</span></span></div><div data-m="0" data-c="3" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="0" data-c="4" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="0" data-c="5" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">8<span class="text-primary ml-0.5 text-mono-sm">p</span></span></div><div data-m="0" data-c="6" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="0" data-c="7" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div></div><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="0" data-c="0" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="0" data-c="1" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="0" data-c="2" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="0" data-c="3" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">9</span></div><div data-m="0" data-c="4" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="0" data-c="5" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="0" data-c="6" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">7</span></div><div data-m="0" data-c="7" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div></div><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="0" data-c="0" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="0" data-c="1" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">7</span></div><div data-m="0" data-c="2" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="0" data-c="3" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="0" data-c="4" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="0" data-c="5" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="0" data-c="6" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="0" data-c="7" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">0</span></div></div><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="0" data-c="0" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="0" data-c="1" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="0" data-c="2" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="0" data-c="3" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="0" data-c="4" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="0" data-c="5" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="0" data-c="6" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="0" data-c="7" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div></div><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="0" data-c="0" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">0</span></div><div data-m="0" data-c="1" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="0" data-c="2" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="0" data-c="3" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="0" data-c="4" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="0" data-c="5" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="0" data-c="6" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="0" data-c="7" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div></div></div><div class="h-7 border-t border-outline-variant grid grid-cols-8 items-center px-xs bg-surface-container-low/30"><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div></div></div><div class="border-r border-outline flex flex-col relative "><div class="h-7 border-b border-outline-variant px-sm flex items-center justify-between bg-surface-container-low/50">
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">M2</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant">1 · 2 · 3 · 4</span>
+          </div><div class="relative flex flex-col"><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="1" data-c="0" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="1" data-c="1" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="1" data-c="2" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="1" data-c="3" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="1" data-c="4" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">5</span></div><div data-m="1" data-c="5" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="1" data-c="6" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="1" data-c="7" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div></div><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="1" data-c="0" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="1" data-c="1" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="1" data-c="2" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">6<span class="text-primary ml-0.5 text-mono-sm">h</span></span></div><div data-m="1" data-c="3" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">8</span></div><div data-m="1" data-c="4" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="1" data-c="5" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="1" data-c="6" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="1" data-c="7" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div></div><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="1" data-c="0" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="1" data-c="1" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="1" data-c="2" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="1" data-c="3" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="1" data-c="4" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="1" data-c="5" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">5</span></div><div data-m="1" data-c="6" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="1" data-c="7" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div></div><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="1" data-c="0" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="1" data-c="1" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">5</span></div><div data-m="1" data-c="2" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="1" data-c="3" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="1" data-c="4" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="1" data-c="5" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="1" data-c="6" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">5</span></div><div data-m="1" data-c="7" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div></div><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="1" data-c="0" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">3</span></div><div data-m="1" data-c="1" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="1" data-c="2" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="1" data-c="3" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="1" data-c="4" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="1" data-c="5" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="1" data-c="6" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="1" data-c="7" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">3</span></div></div><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="1" data-c="0" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="1" data-c="1" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="1" data-c="2" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="1" data-c="3" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="1" data-c="4" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="1" data-c="5" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="1" data-c="6" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="1" data-c="7" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div></div></div><div class="h-7 border-t border-outline-variant grid grid-cols-8 items-center px-xs bg-surface-container-low/30"><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div></div></div><div class="border-r border-outline flex flex-col relative "><div class="h-7 border-b border-outline-variant px-sm flex items-center justify-between bg-surface-container-low/50">
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">M3</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant">1 · 2 · 3 · 4</span>
+          </div><div class="relative flex flex-col"><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="2" data-c="0" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="2" data-c="1" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="2" data-c="2" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="2" data-c="3" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="2" data-c="4" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="2" data-c="5" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">10<span class="text-primary ml-0.5 text-mono-sm">~</span></span></div><div data-m="2" data-c="6" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="2" data-c="7" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div></div><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="2" data-c="0" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="2" data-c="1" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="2" data-c="2" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="2" data-c="3" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="2" data-c="4" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">8</span></div><div data-m="2" data-c="5" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="2" data-c="6" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">8</span></div><div data-m="2" data-c="7" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div></div><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="2" data-c="0" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="2" data-c="1" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="2" data-c="2" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">7<span class="text-primary ml-0.5 text-mono-sm">/</span></span></div><div data-m="2" data-c="3" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">9</span></div><div data-m="2" data-c="4" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="2" data-c="5" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="2" data-c="6" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="2" data-c="7" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">7</span></div></div><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="2" data-c="0" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="2" data-c="1" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">7</span></div><div data-m="2" data-c="2" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="2" data-c="3" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="2" data-c="4" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="2" data-c="5" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="2" data-c="6" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="2" data-c="7" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div></div><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="2" data-c="0" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="2" data-c="1" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="2" data-c="2" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="2" data-c="3" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="2" data-c="4" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="2" data-c="5" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="2" data-c="6" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="2" data-c="7" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div></div><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="2" data-c="0" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">5</span></div><div data-m="2" data-c="1" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="2" data-c="2" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="2" data-c="3" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="2" data-c="4" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="2" data-c="5" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="2" data-c="6" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="2" data-c="7" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div></div></div><div class="h-7 border-t border-outline-variant grid grid-cols-8 items-center px-xs bg-surface-container-low/30"><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div></div></div><div class="border-r border-outline flex flex-col relative border-r-0"><div class="h-7 border-b border-outline-variant px-sm flex items-center justify-between bg-surface-container-low/50">
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">M4</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant">1 · 2 · 3 · 4</span>
+          </div><div class="relative flex flex-col"><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="3" data-c="0" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="3" data-c="1" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="3" data-c="2" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="3" data-c="3" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="3" data-c="4" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="3" data-c="5" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">12<span class="text-primary ml-0.5 text-mono-sm">~</span></span></div><div data-m="3" data-c="6" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="3" data-c="7" data-s="0" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div></div><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="3" data-c="0" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="3" data-c="1" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="3" data-c="2" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="3" data-c="3" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="3" data-c="4" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">10</span></div><div data-m="3" data-c="5" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="3" data-c="6" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="3" data-c="7" data-s="1" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div></div><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="3" data-c="0" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="3" data-c="1" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="3" data-c="2" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="3" data-c="3" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">10</span></div><div data-m="3" data-c="4" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="3" data-c="5" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="3" data-c="6" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="3" data-c="7" data-s="2" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div></div><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="3" data-c="0" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="3" data-c="1" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="3" data-c="2" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">12</span></div><div data-m="3" data-c="3" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="3" data-c="4" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="3" data-c="5" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="3" data-c="6" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="3" data-c="7" data-s="3" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div></div><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="3" data-c="0" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="3" data-c="1" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="3" data-c="2" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="3" data-c="3" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="3" data-c="4" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="3" data-c="5" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="3" data-c="6" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="3" data-c="7" data-s="4" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div></div><div style="height:32px" class="relative grid grid-cols-8 items-center"><div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div><div data-m="3" data-c="0" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">0<span class="text-primary ml-0.5 text-mono-sm">PM</span></span></div><div data-m="3" data-c="1" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "><span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">0<span class="text-primary ml-0.5 text-mono-sm">PM</span></span></div><div data-m="3" data-c="2" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="3" data-c="3" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="3" data-c="4" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="3" data-c="5" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div><div data-m="3" data-c="6" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change border-l border-outline-variant/40 "></div><div data-m="3" data-c="7" data-s="5" class="tab-cell relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change "></div></div></div><div class="h-7 border-t border-outline-variant grid grid-cols-8 items-center px-xs bg-surface-container-low/30"><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-2.5 bg-outline rounded-sm"></span></div><div class="flex justify-center"><span class="w-1 h-1 bg-outline-variant rounded-full"></span></div><div class="flex justify-center"><span class="w-1 h-1 bg-outline-variant rounded-full"></span></div></div></div></div></div></div>
+        </div>
+      </main>
+
+      <!-- RIGHT INSPECTOR (280px, collapsible) -->
+      <aside id="right-inspector" aria-label="Note and instrument inspector" class="w-72 shrink-0 bg-surface-container-low border-l border-outline-variant flex flex-col overflow-y-auto">
+        <!-- Section 1: Selected Note Properties -->
+        <details open class="border-b border-outline-variant group">
+          <summary class="px-lg py-md flex items-center justify-between cursor-pointer list-none hover:bg-surface-container transition-colors duration-state-change">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-surface">Selected Note</span>
+            <span class="material-symbols-outlined text-[16px] text-on-surface-variant group-open:rotate-180 transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+          </summary>
+
+          <div class="px-lg pb-lg flex flex-col gap-md">
+            <!-- Fret Number & String -->
+            <div class="grid grid-cols-2 gap-sm">
+              <div class="flex flex-col gap-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Fret</span>
+                <div class="flex items-center bg-surface-container-lowest border border-outline-variant rounded-sm overflow-hidden">
+                  <button id="insp-fret-dec" type="button" class="px-sm py-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high font-mono text-mono-md">-</button>
+                  <input id="insp-fret-val" type="text" value="10" aria-label="Fret number" class="w-full text-center bg-transparent border-0 font-mono text-mono-md text-primary focus:ring-0 p-xs">
+                  <button id="insp-fret-inc" type="button" class="px-sm py-xs text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high font-mono text-mono-md">+</button>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">String</span>
+                <select id="insp-string-select" aria-label="String selection" class="w-full rounded-sm bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface py-xs px-sm focus:border-primary focus:ring-1 focus:ring-primary"><option value="0">1 · e4</option><option value="1" selected>2 · B3</option><option value="2">3 · G3</option><option value="3">4 · D3</option><option value="4">5 · A2</option><option value="5">6 · D2</option></select>
+              </div>
+            </div>
+
+            <!-- Note Duration -->
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Duration</span>
+              <div class="grid grid-cols-5 gap-xs">
+                <button type="button" class="py-xs rounded-sm bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface-variant hover:text-on-surface">1</button>
+                <button type="button" class="py-xs rounded-sm bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface-variant hover:text-on-surface">1/2</button>
+                <button type="button" class="py-xs rounded-sm bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface-variant hover:text-on-surface">1/4</button>
+                <button type="button" class="py-xs rounded-sm bg-secondary-container border border-primary/40 font-mono text-mono-sm text-primary">1/8</button>
+                <button type="button" class="py-xs rounded-sm bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface-variant hover:text-on-surface">1/16</button>
+              </div>
+            </div>
+
+            <!-- Guitar Techniques -->
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Guitar Techniques</span>
+              <div class="grid grid-cols-2 gap-xs" id="insp-techniques">
+                <button type="button" data-tech="h" class="insp-tech-btn px-sm py-xs rounded-sm bg-surface-container border border-outline-variant text-left text-body-sm text-on-surface-variant hover:text-on-surface flex items-center justify-between">
+                  <span>Hammer-on</span><span class="font-mono text-mono-sm">H</span>
+                </button>
+                <button type="button" data-tech="p" class="insp-tech-btn px-sm py-xs rounded-sm bg-surface-container border border-outline-variant text-left text-body-sm text-on-surface-variant hover:text-on-surface flex items-center justify-between">
+                  <span>Pull-off</span><span class="font-mono text-mono-sm">P</span>
+                </button>
+                <button type="button" data-tech="/" class="insp-tech-btn px-sm py-xs rounded-sm bg-surface-container border border-outline-variant text-left text-body-sm text-on-surface-variant hover:text-on-surface flex items-center justify-between">
+                  <span>Slide</span><span class="font-mono text-mono-sm">/</span>
+                </button>
+                <button type="button" data-tech="b" class="insp-tech-btn px-sm py-xs rounded-sm bg-surface-container border border-outline-variant text-left text-body-sm text-on-surface-variant hover:text-on-surface flex items-center justify-between">
+                  <span>Bend</span><span class="font-mono text-mono-sm">b</span>
+                </button>
+                <button type="button" data-tech="~" class="insp-tech-btn px-sm py-xs rounded-sm bg-secondary-container border border-primary/40 text-left text-body-sm text-primary flex items-center justify-between">
+                  <span>Vibrato</span><span class="font-mono text-mono-sm">~</span>
+                </button>
+                <button type="button" data-tech="PM" class="insp-tech-btn px-sm py-xs rounded-sm bg-surface-container border border-outline-variant text-left text-body-sm text-on-surface-variant hover:text-on-surface flex items-center justify-between">
+                  <span>Palm Mute</span><span class="font-mono text-mono-sm">PM</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- Section 2: Instrument Configuration -->
+        <details open class="border-b border-outline-variant group">
+          <summary class="px-lg py-md flex items-center justify-between cursor-pointer list-none hover:bg-surface-container transition-colors duration-state-change">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-surface">Instrument Config</span>
+            <span class="material-symbols-outlined text-[16px] text-on-surface-variant group-open:rotate-180 transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+          </summary>
+
+          <div class="px-lg pb-lg flex flex-col gap-md">
+            <div class="grid grid-cols-2 gap-sm">
+              <div class="flex flex-col gap-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Instrument</span>
+                <select id="insp-inst-type" aria-label="Instrument type" class="w-full rounded-sm bg-surface-container-lowest border border-outline-variant text-body-sm text-on-surface py-xs px-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                  <option selected>Electric Guitar</option>
+                  <option>Acoustic Guitar</option>
+                  <option>Bass Guitar</option>
+                </select>
+              </div>
+              <div class="flex flex-col gap-xs">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Strings</span>
+                <select id="insp-string-count" aria-label="String count" class="w-full rounded-sm bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface py-xs px-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                  <option value="4">4 Strings</option>
+                  <option value="5">5 Strings</option>
+                  <option value="6" selected>6 Strings</option>
+                  <option value="7">7 Strings</option>
+                  <option value="8">8 Strings</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Fret Count</span>
+              <div class="grid grid-cols-3 gap-xs">
+                <button type="button" class="py-xs rounded-sm bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface-variant hover:text-on-surface">21</button>
+                <button type="button" class="py-xs rounded-sm bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface-variant hover:text-on-surface">22</button>
+                <button type="button" class="py-xs rounded-sm bg-secondary-container border border-primary/40 font-mono text-mono-sm text-primary">24</button>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- Section 3: Tuning & Capo -->
+        <details open class="border-b border-outline-variant group">
+          <summary class="px-lg py-md flex items-center justify-between cursor-pointer list-none hover:bg-surface-container transition-colors duration-state-change">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-on-surface">Tuning &amp; Capo</span>
+            <span class="material-symbols-outlined text-[16px] text-on-surface-variant group-open:rotate-180 transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+          </summary>
+
+          <div class="px-lg pb-lg flex flex-col gap-md">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Active Preset</span>
+              <span data-design-text-token="mono-sm" id="insp-tuning-name" class="font-mono text-mono-sm text-primary">Drop D</span>
+            </div>
+
+            <div id="insp-tuning-pills" class="flex flex-wrap gap-xs"><span class="px-sm py-xs rounded-sm bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface">1:e4</span><span class="px-sm py-xs rounded-sm bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface">2:B3</span><span class="px-sm py-xs rounded-sm bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface">3:G3</span><span class="px-sm py-xs rounded-sm bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface">4:D3</span><span class="px-sm py-xs rounded-sm bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface">5:A2</span><span class="px-sm py-xs rounded-sm bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface">6:D2</span></div>
+
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Capo Position</span>
+                <span data-design-text-token="mono-sm" id="insp-capo-label" class="font-mono text-mono-sm text-on-surface">Fret 2</span>
+              </div>
+              <input id="insp-capo-range" type="range" min="0" max="12" value="2" aria-label="Capo position" class="w-full accent-primary-container">
+            </div>
+
+            <button id="btn-open-tuning-modal" type="button" class="w-full py-xs px-sm rounded bg-surface-container-high border border-outline-variant hover:border-outline text-label-lg text-on-surface transition-colors duration-state-change">
+              <span data-design-text-token="label-lg">Configure Tuning...</span>
+            </button>
+          </div>
+        </details>
+      </aside>
+    </div>
+
+    <!-- BOTTOM TRANSPORT BAR (52px) -->
+    <footer class="h-[52px] shrink-0 bg-surface-container-low border-t border-outline-variant px-md flex items-center justify-between gap-md z-30">
+      <!-- Left: Play, Pause, Stop + Position -->
+      <div class="flex items-center gap-sm">
+        <div class="flex items-center gap-xs">
+          <button id="btn-transport-play" type="button" aria-label="Play or Pause" class="inline-flex items-center justify-center w-xl h-xl rounded bg-primary-container text-on-primary-container hover:bg-primary transition-colors duration-state-change">
+            <span id="icon-play-pause" class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">play_arrow</span>
+          </button>
+          <button id="btn-transport-stop" type="button" aria-label="Stop playback" class="inline-flex items-center justify-center w-xl h-xl rounded bg-surface-container-high text-on-surface-variant hover:text-on-surface border border-outline-variant transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">stop</span>
+          </button>
+        </div>
+
+        <div class="px-sm py-xs rounded-sm bg-surface-container-lowest border border-outline-variant flex items-center gap-sm">
+          <span id="transport-time" data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">00:00.0</span>
+          <span class="text-on-surface-variant">·</span>
+          <span id="transport-measure" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-primary tabular-nums">M1 · B1</span>
+        </div>
+      </div>
+
+      <!-- Center: BPM, Time Signature, Metronome, Loop -->
+      <div class="hidden md:flex items-center gap-md">
+        <div class="flex items-center gap-xs bg-surface-container-lowest border border-outline-variant rounded-sm px-sm py-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">BPM</span>
+          <button id="btn-bpm-dec" type="button" class="text-on-surface-variant hover:text-on-surface px-xs font-mono text-mono-sm">-</button>
+          <span id="transport-bpm" data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums w-8 text-center">124</span>
+          <button id="btn-bpm-inc" type="button" class="text-on-surface-variant hover:text-on-surface px-xs font-mono text-mono-sm">+</button>
+        </div>
+
+        <div class="flex items-center gap-xs bg-surface-container-lowest border border-outline-variant rounded-sm px-sm py-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Meter</span>
+          <span data-design-text-token="mono-md" class="font-mono text-mono-md text-on-surface tabular-nums">4/4</span>
+        </div>
+
+        <button id="btn-metronome" type="button" aria-pressed="true" title="Toggle Metronome" class="inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-secondary-container text-primary border border-primary/40">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">timer</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Click</span>
+        </button>
+
+        <button id="btn-loop" type="button" aria-pressed="false" title="Loop Measures 1-4" class="inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-surface-container-high text-on-surface-variant hover:text-on-surface border border-outline-variant">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">repeat</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Loop</span>
+        </button>
+      </div>
+
+      <!-- Right: Volume & Playback Speed -->
+      <div class="flex items-center gap-md">
+        <div class="hidden sm:flex items-center gap-xs">
+          <span class="material-symbols-outlined text-[16px] text-on-surface-variant" aria-hidden="true">volume_up</span>
+          <input type="range" min="0" max="100" value="82" aria-label="Master volume" class="w-20 accent-primary-container">
+        </div>
+
+        <button id="btn-speed" type="button" title="Cycle playback speed" class="px-sm py-xs rounded-sm bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface hover:border-outline tabular-nums">
+          1.00x
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MODAL: Quick Export PDF Preview -->
+  <dialog id="modal-export" class="rounded-md bg-surface-container border border-outline-variant text-on-surface p-0 w-full max-w-2xl backdrop:bg-surface-container-lowest/80">
+    <header class="flex items-center justify-between px-lg py-md border-b border-outline-variant bg-surface-container-low">
+      <div>
+        <h2 data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">Export Tablature PDF</h2>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant">Paper engraving preview for Midnight Arpeggio in D Minor</p>
+      </div>
+      <button id="close-export-modal" type="button" aria-label="Close export dialog" class="w-xl h-xl rounded-sm inline-flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+      </button>
+    </header>
+    <div class="p-lg grid grid-cols-1 md:grid-cols-2 gap-lg">
+      <div class="flex flex-col gap-md">
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Paper Format</span>
+          <div class="grid grid-cols-2 gap-xs">
+            <button type="button" class="py-xs rounded-sm bg-secondary-container border border-primary/40 text-primary font-label text-label-lg">A4</button>
+            <button type="button" class="py-xs rounded-sm bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label text-label-lg">US Letter</button>
+          </div>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Export Style</span>
+          <div class="grid grid-cols-2 gap-xs">
+            <button type="button" class="py-xs rounded-sm bg-secondary-container border border-primary/40 text-primary font-label text-label-lg">Light Print</button>
+            <button type="button" class="py-xs rounded-sm bg-surface-container-lowest border border-outline-variant text-on-surface-variant font-label text-label-lg">Dark Studio</button>
+          </div>
+        </div>
+      </div>
+      <div class="p-lg rounded bg-paper-light text-on-paper-light border border-outline-variant flex flex-col gap-sm">
+        <div class="font-headline text-title-sm">Midnight Arpeggio in D Minor</div>
+        <div class="font-mono text-mono-sm opacity-75">Drop D · Capo 2 · ♩ = 124</div>
+        <div class="border-t border-outline/30 pt-sm font-mono text-mono-sm leading-tight">
+          e|---0-------0---|<br>
+          B|-----10~-----8-|<br>
+          G|---9-------7---|<br>
+          D|-0-------0-----|
+        </div>
+      </div>
+    </div>
+    <footer class="flex items-center justify-end gap-sm px-lg py-md border-t border-outline-variant bg-surface-container-low">
+      <button id="cancel-export-modal" type="button" class="px-md py-sm rounded bg-surface-container-high text-on-surface border border-outline-variant font-label text-label-lg">Cancel</button>
+      <button id="confirm-export-modal" type="button" class="px-md py-sm rounded bg-primary-container text-on-primary-container hover:bg-primary font-label text-label-lg">Download PDF</button>
+    </footer>
+  </dialog>
+
+  <script>
+    (function () {
+      const TUNINGS = {
+        4: ['G2', 'D2', 'A1', 'E1'],
+        5: ['G2', 'D2', 'A1', 'E1', 'B0'],
+        6: ['e4', 'B3', 'G3', 'D3', 'A2', 'D2'],
+        7: ['e4', 'B3', 'G3', 'D3', 'A2', 'E2', 'B1'],
+        8: ['e4', 'B3', 'G3', 'D3', 'A2', 'E2', 'B1', 'F#1']
+      };
+
+      // 4 realistic measures, 8 columns per measure (eighth-note grid)
+      const state = {
+        stringCount: 6,
+        density: 'comfortable', // 'compact' | 'comfortable'
+        zoom: 100,
+        bpm: 124,
+        isPlaying: false,
+        playheadCol: 0, // 0..31
+        selected: { m: 0, c: 2, s: 1 },
+        measures: [
+          // Measure 1
+          [
+            { s: 5, f: '0' },
+            { s: 3, f: '7' },
+            { s: 1, f: '10', tech: '~' },
+            { s: 2, f: '9' },
+            { s: 0, f: '0' },
+            { s: 1, f: '8', tech: 'p' },
+            { s: 2, f: '7' },
+            { s: 3, f: '0' }
+          ],
+          // Measure 2
+          [
+            { s: 4, f: '3' },
+            { s: 3, f: '5' },
+            { s: 1, f: '6', tech: 'h' },
+            { s: 1, f: '8' },
+            { s: 0, f: '5' },
+            { s: 2, f: '5' },
+            { s: 3, f: '5' },
+            { s: 4, f: '3' }
+          ],
+          // Measure 3
+          [
+            { s: 5, f: '5' },
+            { s: 3, f: '7' },
+            { s: 2, f: '7', tech: '/' },
+            { s: 2, f: '9' },
+            { s: 1, f: '8' },
+            { s: 0, f: '10', tech: '~' },
+            { s: 1, f: '8' },
+            { s: 2, f: '7' }
+          ],
+          // Measure 4
+          [
+            { s: 5, f: '0', tech: 'PM' },
+            { s: 5, f: '0', tech: 'PM' },
+            { s: 3, f: '12' },
+            { s: 2, f: '10' },
+            { s: 1, f: '10' },
+            { s: 0, f: '12', tech: '~' },
+            null,
+            null
+          ]
+        ]
+      };
+
+      const staffWrapper = document.getElementById('tablature-staff-wrapper');
+      const floatLabel = document.getElementById('float-note-label');
+      const inspFretVal = document.getElementById('insp-fret-val');
+      const inspStringSelect = document.getElementById('insp-string-select');
+      const inspTuningPills = document.getElementById('insp-tuning-pills');
+      const inspStringCount = document.getElementById('insp-string-count');
+
+      function renderTuningPills() {
+        const pitches = TUNINGS[state.stringCount];
+        inspTuningPills.innerHTML = pitches.map((p, idx) =>
+          `<span class="px-sm py-xs rounded-sm bg-surface-container-lowest border border-outline-variant font-mono text-mono-sm text-on-surface">${idx + 1}:${p}</span>`
+        ).join('');
+
+        inspStringSelect.innerHTML = pitches.map((p, idx) =>
+          `<option value="${idx}" ${idx === state.selected.s ? 'selected' : ''}>${idx + 1} · ${p}</option>`
+        ).join('');
+      }
+
+      function renderStaff() {
+        const pitches = TUNINGS[state.stringCount];
+        const rowH = state.density === 'compact' ? 24 : 32;
+        const scale = state.zoom / 100;
+        staffWrapper.style.transform = `scale(${scale})`;
+        staffWrapper.style.transformOrigin = 'top left';
+
+        let html = `<div class="flex items-stretch border border-outline-variant rounded bg-surface-container-lowest/60 overflow-hidden">`;
+
+        // Left Clef / String Labels Column
+        html += `<div class="w-16 shrink-0 bg-surface-container-low border-r-2 border-outline flex flex-col">`;
+        html += `<div class="h-7 border-b border-outline-variant flex items-center justify-center font-mono text-mono-sm text-on-surface-variant">TAB</div>`;
+        for (let s = 0; s < state.stringCount; s++) {
+          html += `<div style="height:${rowH}px" class="flex items-center justify-between px-sm font-mono text-mono-sm text-on-surface-variant border-b border-outline-variant/30 last:border-b-0">
+            <span class="text-on-surface-variant">${s + 1}</span>
+            <span class="text-on-surface">${pitches[s].replace(/\d/, '')}</span>
+          </div>`;
+        }
+        html += `<div class="h-7 border-t border-outline-variant flex items-center justify-center font-mono text-mono-sm text-on-surface-variant">4/4</div>`;
+        html += `</div>`;
+
+        // Measures Grid
+        html += `<div class="flex-1 grid grid-cols-4">`;
+        state.measures.forEach((cols, mIdx) => {
+          html += `<div class="border-r border-outline flex flex-col relative ${mIdx === state.measures.length - 1 ? 'border-r-0' : ''}">`;
+          // Measure Header (Number + Beat guides)
+          html += `<div class="h-7 border-b border-outline-variant px-sm flex items-center justify-between bg-surface-container-low/50">
+            <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums">M${mIdx + 1}</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant">1 · 2 · 3 · 4</span>
+          </div>`;
+
+          // String Rows
+          html += `<div class="relative flex flex-col">`;
+          for (let s = 0; s < state.stringCount; s++) {
+            html += `<div style="height:${rowH}px" class="relative grid grid-cols-8 items-center">`;
+            // Crisp horizontal string line
+            html += `<div class="absolute inset-x-0 top-1/2 h-px bg-outline-variant pointer-events-none"></div>`;
+
+            for (let c = 0; c < 8; c++) {
+              const globalCol = mIdx * 8 + c;
+              const isBeatStart = c % 2 === 0;
+              const isPlayhead = state.isPlaying && state.playheadCol === globalCol;
+              const note = cols[c];
+              const hasNote = note && note.s === s;
+              const isSelected = state.selected.m === mIdx && state.selected.c === c && state.selected.s === s;
+
+              let cellClasses = 'relative z-10 h-full flex items-center justify-center cursor-pointer transition-colors duration-state-change ';
+              if (isBeatStart) {
+                cellClasses += 'border-l border-outline-variant/40 ';
+              }
+              if (isPlayhead) {
+                cellClasses += 'bg-primary-container/15 ';
+              }
+
+              let pill = '';
+              if (hasNote) {
+                const techBadge = note.tech ? `<span class="text-primary ml-0.5 text-mono-sm">${note.tech}</span>` : '';
+                if (isSelected) {
+                  pill = `<span class="px-1.5 py-0.5 rounded-sm bg-secondary-container border border-primary font-mono text-mono-md text-primary tabular-nums leading-none">${note.f}${techBadge}</span>`;
+                } else if (isPlayhead) {
+                  pill = `<span class="px-1.5 py-0.5 rounded-sm bg-primary-container text-on-primary-container font-mono text-mono-md tabular-nums leading-none">${note.f}</span>`;
+                } else {
+                  pill = `<span class="px-1.5 py-0.5 rounded-sm bg-surface text-on-surface hover:bg-surface-container-high font-mono text-mono-md tabular-nums leading-none">${note.f}${techBadge}</span>`;
+                }
+              } else if (isSelected) {
+                pill = `<span class="w-5 h-5 rounded-sm border border-primary bg-secondary-container/60"></span>`;
+              }
+
+              html += `<div data-m="${mIdx}" data-c="${c}" data-s="${s}" class="tab-cell ${cellClasses}">${pill}</div>`;
+            }
+            html += `</div>`;
+          }
+
+          // Animated Playback Cursor Line
+          const cursorActiveInMeasure = state.isPlaying && Math.floor(state.playheadCol / 8) === mIdx;
+          if (cursorActiveInMeasure) {
+            const localCol = state.playheadCol % 8;
+            const leftPct = (localCol / 8) * 100 + 6.25;
+            html += `<div style="left:${leftPct}%" class="absolute top-0 bottom-0 w-0.5 bg-primary-container z-20 pointer-events-none"></div>`;
+          }
+          html += `</div>`;
+
+          // Rhythmic Subdivision Footer
+          html += `<div class="h-7 border-t border-outline-variant grid grid-cols-8 items-center px-xs bg-surface-container-low/30">`;
+          for (let c = 0; c < 8; c++) {
+            const hasAny = cols[c] !== null;
+            html += `<div class="flex justify-center">${hasAny ? '<span class="w-1 h-2.5 bg-outline rounded-sm"></span>' : '<span class="w-1 h-1 bg-outline-variant rounded-full"></span>'}</div>`;
+          }
+          html += `</div>`;
+
+          html += `</div>`;
+        });
+        html += `</div></div>`;
+
+        staffWrapper.innerHTML = html;
+
+        // Attach cell click handlers
+        document.querySelectorAll('.tab-cell').forEach(el => {
+          el.addEventListener('click', () => {
+            const m = parseInt(el.dataset.m, 10);
+            const c = parseInt(el.dataset.c, 10);
+            const s = parseInt(el.dataset.s, 10);
+            state.selected = { m, c, s };
+            const existing = state.measures[m][c];
+            if (!existing) {
+              state.measures[m][c] = { s, f: '0' };
+            } else if (existing.s !== s) {
+              existing.s = s;
+            }
+            syncInspector();
+            renderStaff();
+          });
+        });
+      }
+
+      function syncInspector() {
+        const { m, c, s } = state.selected;
+        const note = state.measures[m][c];
+        const fret = note && note.s === s ? note.f : '0';
+        floatLabel.textContent = `S${s + 1} · F${fret}`;
+        inspFretVal.value = fret;
+        inspStringSelect.value = String(s);
+      }
+
+      // Sidebar & Inspector Collapsibles
+      document.getElementById('btn-toggle-sidebar').addEventListener('click', () => {
+        document.getElementById('left-sidebar').classList.toggle('hidden');
+      });
+      document.getElementById('btn-toggle-inspector').addEventListener('click', () => {
+        document.getElementById('right-inspector').classList.toggle('hidden');
+      });
+
+      // String count switchers
+      function setStringCount(count) {
+        state.stringCount = count;
+        if (state.selected.s >= count) state.selected.s = count - 1;
+        document.querySelectorAll('.str-count-btn').forEach(b => {
+          const active = parseInt(b.dataset.strCount, 10) === count;
+          b.className = active
+            ? 'str-count-btn px-xs py-xs rounded-sm font-mono text-mono-sm bg-surface-container-high text-primary'
+            : 'str-count-btn px-xs py-xs rounded-sm font-mono text-mono-sm text-on-surface-variant hover:text-on-surface';
+        });
+        inspStringCount.value = String(count);
+        renderTuningPills();
+        renderStaff();
+      }
+      document.querySelectorAll('.str-count-btn, .inst-quick-btn').forEach(btn => {
+        btn.addEventListener('click', () => setStringCount(parseInt(btn.dataset.strCount || btn.dataset.strings, 10)));
+      });
+      inspStringCount.addEventListener('change', (e) => setStringCount(parseInt(e.target.value, 10)));
+
+      // Density toggle
+      document.getElementById('btn-density-compact').addEventListener('click', () => {
+        state.density = 'compact';
+        document.getElementById('btn-density-compact').className = 'px-sm py-xs rounded-sm font-label text-label-sm bg-surface-container-high text-primary';
+        document.getElementById('btn-density-comfortable').className = 'px-sm py-xs rounded-sm font-label text-label-sm text-on-surface-variant hover:text-on-surface';
+        renderStaff();
+      });
+      document.getElementById('btn-density-comfortable').addEventListener('click', () => {
+        state.density = 'comfortable';
+        document.getElementById('btn-density-comfortable').className = 'px-sm py-xs rounded-sm font-label text-label-sm bg-surface-container-high text-primary';
+        document.getElementById('btn-density-compact').className = 'px-sm py-xs rounded-sm font-label text-label-sm text-on-surface-variant hover:text-on-surface';
+        renderStaff();
+      });
+
+      // Zoom
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        state.zoom = Math.min(130, state.zoom + 10);
+        document.getElementById('zoom-readout').textContent = state.zoom + '%';
+        renderStaff();
+      });
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        state.zoom = Math.max(80, state.zoom - 10);
+        document.getElementById('zoom-readout').textContent = state.zoom + '%';
+        renderStaff();
+      });
+
+      // Fret adjusters
+      function adjustFret(delta) {
+        const { m, c } = state.selected;
+        const note = state.measures[m][c];
+        if (!note) return;
+        const next = Math.max(0, Math.min(24, (parseInt(note.f, 10) || 0) + delta));
+        note.f = String(next);
+        syncInspector();
+        renderStaff();
+      }
+      document.getElementById('float-fret-up').addEventListener('click', () => adjustFret(1));
+      document.getElementById('float-fret-down').addEventListener('click', () => adjustFret(-1));
+      document.getElementById('insp-fret-inc').addEventListener('click', () => adjustFret(1));
+      document.getElementById('insp-fret-dec').addEventListener('click', () => adjustFret(-1));
+      document.getElementById('float-delete-note').addEventListener('click', () => {
+        const { m, c } = state.selected;
+        state.measures[m][c] = null;
+        renderStaff();
+      });
+
+      // Capo range
+      document.getElementById('insp-capo-range').addEventListener('input', (e) => {
+        const v = parseInt(e.target.value, 10);
+        document.getElementById('insp-capo-label').textContent = v === 0 ? 'None' : `Fret ${v}`;
+      });
+
+      // Playback cursor animation
+      let playTimer = null;
+      const playIcon = document.getElementById('icon-play-pause');
+      const transportMeasure = document.getElementById('transport-measure');
+      const transportTime = document.getElementById('transport-time');
+
+      document.getElementById('btn-transport-play').addEventListener('click', () => {
+        state.isPlaying = !state.isPlaying;
+        playIcon.textContent = state.isPlaying ? 'pause' : 'play_arrow';
+        if (state.isPlaying) {
+          playTimer = setInterval(() => {
+            state.playheadCol = (state.playheadCol + 1) % 32;
+            const m = Math.floor(state.playheadCol / 8) + 1;
+            const b = Math.floor((state.playheadCol % 8) / 2) + 1;
+            transportMeasure.textContent = `M${m} · B${b}`;
+            transportTime.textContent = `00:${String(Math.floor(state.playheadCol * 0.48)).padStart(2, '0')}.${(state.playheadCol % 2) * 5}`;
+            renderStaff();
+          }, 240);
+        } else {
+          clearInterval(playTimer);
+          renderStaff();
+        }
+      });
+
+      document.getElementById('btn-transport-stop').addEventListener('click', () => {
+        state.isPlaying = false;
+        state.playheadCol = 0;
+        clearInterval(playTimer);
+        playIcon.textContent = 'play_arrow';
+        transportMeasure.textContent = 'M1 · B1';
+        transportTime.textContent = '00:00.0';
+        renderStaff();
+      });
+
+      // Export modal
+      const exportModal = document.getElementById('modal-export');
+      document.getElementById('btn-export-pdf').addEventListener('click', () => exportModal.showModal());
+      document.getElementById('close-export-modal').addEventListener('click', () => exportModal.close());
+      document.getElementById('cancel-export-modal').addEventListener('click', () => exportModal.close());
+      document.getElementById('confirm-export-modal').addEventListener('click', () => exportModal.close());
+
+      renderTuningPills();
+      syncInspector();
+      renderStaff();
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,135 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f3f3f4;
+  --surface: #ffffff;
+  --surface-2: #ececee;
+  --surface-3: #e4e4e7;
+  --ink: #141414;
+  --muted: #3f3f46;
+  --faint: #52525b;
+  --line: #e4e4e7;
+  --grid: #ececef;
+  --staff: #a1a1aa;
+  --paper: #ffffff;
+  --paper-ink: #141414;
+  --on: #141414;
+  --on-ink: #ffffff;
+  --accent: #1d4ed8;
+  --accent-ink: #ffffff;
+  --accent-soft: #e4e9ff;
+  --accent-line: #1d4ed8;
+  --danger: #ba1a1a;
+  --ok: #15803d;
+  --scrim: rgba(20, 20, 20, 0.4);
+  --shadow: 0 16px 40px rgba(20, 20, 20, 0.12);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0e0e0e;
+  --surface: #141414;
+  --surface-2: #1c1c1c;
+  --surface-3: #2a2a2a;
+  --ink: #f5f5f5;
+  --muted: #d4d4d8;
+  --faint: #a1a1aa;
+  --line: #2e2e2e;
+  --grid: #242424;
+  --staff: #71717a;
+  --paper: #141414;
+  --paper-ink: #f5f5f5;
+  --on: #ffffff;
+  --on-ink: #141414;
+  --accent: #1d4ed8;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(29, 78, 216, 0.28);
+  --accent-line: #93c5fd;
+  --danger: #ffb4ab;
+  --ok: #86efac;
+  --scrim: rgba(0, 0, 0, 0.62);
+  --shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: Sora, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--on);
+  color: var(--on-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--on);
+  outline-offset: 2px;
+}
+
+input,
+button,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+input[type='range'] {
+  accent-color: var(--on);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--faint);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 8px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

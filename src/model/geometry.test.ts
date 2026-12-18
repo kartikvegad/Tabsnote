@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildEditorLayout, tickBox } from './geometry'
+import { buildEditorLayout, hitTest, tickBox } from './geometry'
 import { createBlankProject } from './project'
 import { setSection } from './score'
 
@@ -32,5 +32,17 @@ describe('editor layout', () => {
     expect(layout.blocks[0].end).toBe(2)
     expect(layout.blocks[1].name).toBe('Verse')
     expect(layout.blocks[1].top).toBeGreaterThan(layout.blocks[0].bottom)
+  })
+
+  it('treats the card padding as the section, even when the card has no name', () => {
+    const project = createBlankProject()
+    const layout = buildEditorLayout(project, 1, 'comfortable', false, 1200)
+    const card = hitTest(project, layout, 40, layout.blocks[0].top + 2, 480, 0)
+    const gutter = hitTest(project, layout, 20, layout.measures[0].staffTop + 4, 480, 0)
+    const note = hitTest(project, layout, layout.measures[0].x + 40, layout.measures[0].staffTop + 4, 480, 0)
+    expect(card?.kind).toBe('section')
+    expect(card?.measureIndex).toBe(0)
+    expect(gutter?.kind).toBe('section')
+    expect(note?.kind).toBe('staff')
   })
 })

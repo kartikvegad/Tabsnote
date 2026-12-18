@@ -3,7 +3,7 @@ import { defaultPdfOptions, type PdfOptions } from '../pdf/layout'
 import { exportProjectPdf } from '../pdf/render'
 import { FOLDER_COLORS, FOLDER_TYPES, isFolderColor, type FolderColorId, type FolderType } from '../library/folders'
 import { TUNING_PRESETS } from '../model/presets'
-import { sectionAt, sectionRange, sectionStartsAt } from '../model/score'
+import { containerRange, sectionAt, sectionStartsAt } from '../model/score'
 import {
   confirmDeleteBar,
   confirmDeleteSong,
@@ -197,12 +197,14 @@ function NewDialog() {
 function SectionDialog() {
   const project = useStore((state) => state.history.present)
   const index = useStore((state) => state.cursor.measureIndex)
+  const dialog = useStore((state) => state.dialog)
   const record = sectionAt(project, index)
   const existing = record?.name ?? ''
+  const inPlace = dialog?.type === 'section' && Boolean(dialog.inPlace)
   let order = 0
   for (let cursor = 0; cursor < index; cursor += 1) if (sectionStartsAt(project, cursor)) order += 1
   const shown = isFolderColor(record?.color) ? record.color : FOLDER_COLORS[order % FOLDER_COLORS.length].id
-  const range = sectionRange(project, index)
+  const range = containerRange(project, index)
   const bars = range ? range.end - range.start : 0
   const canDropBars = bars > 0 && project.measures.length - bars >= 1
   const [name, setName] = useState(existing)
@@ -216,7 +218,7 @@ function SectionDialog() {
         onSubmit={(event) => {
           event.preventDefault()
           if (!name.trim() || unchanged) return
-          saveSection(name, color)
+          saveSection(name, color, inPlace)
         }}
       >
         <Field label="Name">
@@ -244,16 +246,18 @@ function SectionDialog() {
           <Button type="submit" variant="primary" disabled={!name.trim() || unchanged}>Save</Button>
         </div>
       </form>
-      {existing && (
+      {(existing || inPlace) && (
         <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4">
-          <Button type="button" className="w-full justify-start" onClick={() => removeSection()}>Delete section</Button>
+          {existing && <Button type="button" className="w-full justify-start" onClick={() => removeSection()}>Delete section</Button>}
           <Button type="button" className="w-full justify-start" variant="danger" disabled={!canDropBars} onClick={() => deleteSectionBars()}>
             {bars === 1 ? 'Delete the bar in this section' : `Delete all ${bars} bars in this section`}
           </Button>
           <p className="text-[12px] leading-relaxed text-muted">
-            {canDropBars
-              ? 'Delete section removes the name. The bars stay. Deleting the bars removes this part of the song, up to the next section.'
-              : 'Delete section removes the name. These bars are the whole song, so they stay.'}
+            {existing
+              ? canDropBars
+                ? 'Delete section removes the name. The bars stay. Deleting the bars removes this part of the song, up to the next section.'
+                : 'Delete section removes the name. These bars are the whole song, so they stay.'
+              : 'Name this card to keep the section. Deleting the bars removes this part of the song.'}
           </p>
         </div>
       )}

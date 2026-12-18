@@ -98,7 +98,7 @@ export function TabCanvas() {
             if (!hit) return
             if (hit.kind === 'section') {
               selectCell({ measureIndex: hit.measureIndex, stringIndex: hit.stringIndex, tick: 0 }, null, 'replace')
-              setDialog({ type: 'section' })
+              setDialog({ type: 'section', inPlace: true })
               return
             }
             if (hit.kind === 'measure-number') {
@@ -112,7 +112,12 @@ export function TabCanvas() {
               event.shiftKey ? 'range' : event.metaKey || event.ctrlKey ? 'add' : 'replace',
             )
             const box = layout.measures[hit.measureIndex]
-            playFromTick((box?.startTick ?? 0) + hit.tick)
+            const x = event.clientX - event.currentTarget.getBoundingClientRect().left
+            const onPlayhead = playStatus === 'playing' && play != null && Math.abs(x - play.x) < 8
+            const lyric = hit.kind === 'lyric'
+              ? project.measures[hit.measureIndex]?.lyrics?.some((item) => item.tick === hit.tick)
+              : false
+            if (!onPlayhead && (hit.noteId || lyric)) playFromTick((box?.startTick ?? 0) + hit.tick)
             event.currentTarget.focus()
           }}
         >

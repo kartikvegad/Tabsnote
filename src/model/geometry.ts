@@ -160,18 +160,27 @@ export function hitTest(
   preferredString = 0,
 ): Hit | null {
   if (layout.measures.length === 0) return null
+  const blockAt = (measureIndex: number) => layout.blocks.find((block) => measureIndex >= block.start && measureIndex < block.end)
   const row = layout.measures.filter((item) => y >= item.systemTop && y < item.systemTop + item.systemHeight)
-  if (row.length === 0) return null
-  const measure = row.find((item) => x >= item.x && x < item.x + item.width)
-    ?? (x < row[0].x ? row[0] : row[row.length - 1])
+  if (row.length === 0) {
+    const block = layout.blocks.find((item) => y >= item.top && y < item.bottom)
+    if (!block) return null
+    return { kind: 'section', measureIndex: block.start, stringIndex: clamp(preferredString, 0, Math.max(0, layout.stringCount - 1)), tick: 0, noteId: null }
+  }
   const stringIndex = clamp(preferredString, 0, Math.max(0, layout.stringCount - 1))
+  const spanned = row.find((item) => x >= item.x && x < item.x + item.width)
+  if (!spanned) {
+    const edge = x < row[0].x ? row[0] : row[row.length - 1]
+    const owner = blockAt(edge.index)?.start ?? edge.index
+    return { kind: 'section', measureIndex: owner, stringIndex, tick: 0, noteId: null }
+  }
+  const measure = spanned
+  const owner = blockAt(measure.index)?.start ?? measure.index
   const local = Math.max(0, x - measure.x)
   const raw = local / layout.pxPerTick
   const bannerBottom = measure.systemTop + measure.banner
   if (measure.banner > 0 && y < bannerBottom) {
-    let index = measure.index
-    while (index > 0 && layout.measures[index - 1]?.systemTop === measure.systemTop) index -= 1
-    return { kind: 'section', measureIndex: index, stringIndex, tick: 0, noteId: null }
+    return { kind: 'section', measureIndex: owner, stringIndex, tick: 0, noteId: null }
   }
   const numberBottom = bannerBottom + layout.numberH
   if (y < numberBottom) {

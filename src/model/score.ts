@@ -242,14 +242,21 @@ export function sectionStartsAt(project: Project, measureIndex: number): string 
 
 export function sectionRange(project: Project, measureIndex: number): { start: number; end: number } | null {
   if (!sectionStartsAt(project, measureIndex)) return null
+  return containerRange(project, measureIndex)
+}
+
+export function containerRange(project: Project, measureIndex: number): { start: number; end: number } | null {
+  if (measureIndex < 0 || measureIndex >= project.measures.length) return null
+  let start = measureIndex
+  while (start > 0 && !sectionStartsAt(project, start)) start -= 1
   let end = project.measures.length
-  for (let index = measureIndex + 1; index < project.measures.length; index += 1) {
+  for (let index = start + 1; index < project.measures.length; index += 1) {
     if (sectionStartsAt(project, index)) {
       end = index
       break
     }
   }
-  return { start: measureIndex, end }
+  return { start, end }
 }
 
 export function sectionNameAt(project: Project, measureIndex: number): string | null {

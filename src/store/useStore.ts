@@ -32,7 +32,7 @@ import {
   setTimeSignature,
   setLyric,
   setSection,
-  sectionRange,
+  containerRange,
   sectionStartsAt,
   setWritten,
   shiftCursor,
@@ -71,7 +71,7 @@ export type Dialog =
   | { type: 'confirm-delete-song'; id: string; title: string }
   | { type: 'confirm-remove-string'; stringId: string; noteCount: number; name: string }
   | { type: 'confirm-preset'; presetId: string; noteCount: number; name: string }
-  | { type: 'section' }
+  | { type: 'section'; inPlace?: boolean }
   | { type: 'confirm-delete-measure'; index: number }
   | { type: 'confirm-meter'; signature: TimeSignature; measureIndex: number | null; message: string }
   | { type: 'message'; title: string; body: string }
@@ -773,7 +773,7 @@ export function removeSection() {
 export function deleteSectionBars() {
   const state = useStore.getState()
   const project = projectOf(state)
-  const range = sectionRange(project, state.cursor.measureIndex)
+  const range = containerRange(project, state.cursor.measureIndex)
   if (!range) return
   const count = range.end - range.start
   if (project.measures.length - count < 1) {
@@ -796,13 +796,13 @@ export function deleteSectionBars() {
   })
 }
 
-export function saveSection(name: string, color?: string) {
+export function saveSection(name: string, color?: string, inPlace = false) {
   const state = useStore.getState()
   let project = projectOf(state)
   let index = state.cursor.measureIndex
   const naming = name.trim().length > 0
   const here = project.measures[index]
-  if (naming && here && !sectionStartsAt(project, index) && here.notes.length > 0) {
+  if (!inPlace && naming && here && !sectionStartsAt(project, index) && here.notes.length > 0) {
     project = addMeasure(project, index)
     index += 1
   }

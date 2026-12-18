@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
+import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
 
 export function cx(...parts: Array<string | false | null | undefined>): string {
   return parts.filter(Boolean).join(' ')
@@ -60,6 +60,74 @@ export function TextInput(props: InputHTMLAttributes<HTMLInputElement>) {
         'h-9 w-full rounded-full border-0 bg-surface-3 px-3 text-[13px] text-ink outline-none',
         props.className,
       )}
+    />
+  )
+}
+
+export function NumberField({
+  value,
+  min,
+  max,
+  onValue,
+  allowEmpty = false,
+  className,
+  ...props
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'type' | 'onChange' | 'min' | 'max'> & {
+  value: number | null
+  min: number
+  max: number
+  onValue: (value: number | null) => void
+  allowEmpty?: boolean
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const shown = draft ?? (value == null ? '' : String(value))
+
+  function commit(raw: string) {
+    if (raw.trim() === '') {
+      if (allowEmpty) onValue(null)
+      setDraft(null)
+      return
+    }
+    const parsed = Number(raw)
+    if (!Number.isFinite(parsed)) {
+      setDraft(null)
+      return
+    }
+    onValue(Math.min(max, Math.max(min, Math.round(parsed))))
+    setDraft(null)
+  }
+
+  return (
+    <input
+      {...props}
+      type="number"
+      inputMode="numeric"
+      min={min}
+      max={max}
+      value={shown}
+      className={cx('rounded-full border-0 bg-surface-3 text-[13px] text-ink outline-none', className ?? 'h-9 w-full px-3')}
+      onFocus={(event) => {
+        setDraft(event.currentTarget.value)
+        event.currentTarget.select()
+        props.onFocus?.(event)
+      }}
+      onChange={(event) => {
+        const next = event.target.value
+        if (next !== '' && !/^\d+$/.test(next)) return
+        setDraft(next)
+        if (next === '') return
+        const parsed = Number(next)
+        if (parsed >= min && parsed <= max) onValue(parsed)
+      }}
+      onBlur={(event) => {
+        commit(draft ?? event.currentTarget.value)
+        props.onBlur?.(event)
+      }}
+      onKeyDown={(event) => {
+        event.stopPropagation()
+        if (event.key === 'Enter') event.currentTarget.blur()
+        props.onKeyDown?.(event)
+      }}
     />
   )
 }

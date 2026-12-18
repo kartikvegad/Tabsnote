@@ -1,7 +1,7 @@
 import { PDFDocument, StandardFonts } from 'pdf-lib'
 import { describe, expect, it } from 'vitest'
 import { createBlankProject } from '../model/project'
-import { emptyMeasure, placeNote } from '../model/score'
+import { emptyMeasure, placeNote, setSection, setTechniques } from '../model/score'
 import { builtinPreset, instrumentFromPreset } from '../model/presets'
 import { exportProjectPdf } from './render'
 import { defaultPdfOptions, layoutPdf, type TextMetrics } from './layout'
@@ -57,6 +57,47 @@ describe('pdf layout', () => {
     expect(layout.fretBoxes.some((box) => box.stringIndex === 6 && box.text === '12')).toBe(true)
     expect(overlaps(layout.fretBoxes)).toBe(false)
     expect(String.fromCharCode(...bytes.slice(0, 4))).toBe('%PDF')
+  })
+
+  it('prints a pull-off on the string between the two frets', async () => {
+    let project = createBlankProject()
+    project.measures = [emptyMeasure()]
+    const eighth = { value: 8 as const, dotted: false, triplet: false }
+    const low = project.instrument.strings.length - 1
+    const first = placeNote(project, { measureIndex: 0, stringIndex: low, tick: 0, fret: 5, written: eighth })
+    if (!first.ok) throw new Error(first.error)
+    project = first.project
+    const second = placeNote(project, { measureIndex: 0, stringIndex: low, tick: 480, fret: 4, written: eighth })
+    if (!second.ok) throw new Error(second.error)
+    project = second.project
+    const target = project.measures[0].notes.find((note) => note.fret === 4)
+    if (!target) throw new Error('missing fret')
+    const marked = setTechniques(project, target.id, [{ type: 'pull-off' }])
+    if (!marked.ok) throw new Error(marked.error)
+    const layout = layoutPdf(marked.project, defaultPdfOptions(), await metrics())
+    const texts = layout.pages.flatMap((page) => page.ops).filter((op) => op.op === 'text' && (op.text === '5' || op.text === '4' || op.text === 'p'))
+    const five = texts.find((op) => op.op === 'text' && op.text === '5')
+    const four = texts.find((op) => op.op === 'text' && op.text === '4')
+    const pull = texts.find((op) => op.op === 'text' && op.text === 'p')
+    expect(five && five.op === 'text' && four && four.op === 'text' && pull && pull.op === 'text').toBe(true)
+    if (five?.op !== 'text' || four?.op !== 'text' || pull?.op !== 'text') return
+    expect(Math.abs(pull.baseline - five.baseline)).toBeLessThan(1)
+    expect(pull.x).toBeGreaterThan(five.x)
+    expect(pull.x).toBeLessThan(four.x)
+  })
+
+  it('prints each section in its pastel card', async () => {
+    let project = setSection(createBlankProject(), 0, 'Intro', 'sage')
+    project = setSection(project, 2, 'Verse', 'rose')
+    const layout = layoutPdf(project, defaultPdfOptions(), await metrics())
+    const cards = layout.pages.flatMap((page) => page.ops).filter((op) => op.op === 'rect' && op.fill && op.h > 40)
+    expect(cards.map((op) => op.op === 'rect' && op.fill)).toEqual(['#e7f5ee', '#fde8ee'])
+    const intro = cards[0]
+    const verse = cards[1]
+    if (intro?.op !== 'rect' || verse?.op !== 'rect') return
+    expect(verse.y).toBeGreaterThan(intro.y + intro.h - 1)
+    const names = layout.pages.flatMap((page) => page.ops).filter((op) => op.op === 'text' && (op.text === 'Intro' || op.text === 'Verse'))
+    expect(names.map((op) => op.op === 'text' && op.text)).toEqual(['Intro', 'Verse'])
   })
 })
 

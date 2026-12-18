@@ -2,16 +2,20 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { layoutPdf, type PdfLayout, type PdfOptions, type TextMetrics } from './layout'
 import type { Project } from '../model/types'
 
+const ACCENT = rgb(29 / 255, 78 / 255, 216 / 255)
+
 const LIGHT = {
   ink: rgb(0.08, 0.07, 0.05),
   muted: rgb(0.32, 0.3, 0.26),
   paper: rgb(1, 1, 1),
+  accent: ACCENT,
 }
 
 const DARK = {
   ink: rgb(0.96, 0.94, 0.9),
   muted: rgb(0.76, 0.71, 0.64),
   paper: rgb(0.08, 0.075, 0.065),
+  accent: ACCENT,
 }
 
 export async function loadMetrics(): Promise<TextMetrics> {
@@ -47,7 +51,8 @@ export async function renderPdf(layout: PdfLayout, options: PdfOptions): Promise
       page.drawRectangle({ x: 0, y: 0, width: source.width, height: source.height, color: palette.paper })
     }
     for (const op of source.ops) {
-      const color = palette[op.color]
+      const ink = options.dark && op.surface !== 'card' ? DARK : LIGHT
+      const color = op.op === 'rect' && op.fill ? hexRgb(op.fill) : ink[op.color]
       if (op.op === 'rect') {
         page.drawRectangle({
           x: op.x,
@@ -78,4 +83,9 @@ export async function renderPdf(layout: PdfLayout, options: PdfOptions): Promise
     }
   }
   return doc.save()
+}
+
+function hexRgb(hex: string) {
+  const value = Number.parseInt(hex.slice(1), 16)
+  return rgb(((value >> 16) & 255) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255)
 }

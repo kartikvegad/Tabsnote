@@ -62,11 +62,27 @@ export interface Note {
   techniques: Technique[]
 }
 
+export interface Lyric {
+  id: string
+  tick: number
+  text: string
+}
+
 export interface Measure {
   id: string
   notes: Note[]
   timeSignature: TimeSignature | null
   tempo: number | null
+  lyrics?: Lyric[]
+}
+
+/** A named part of the song. It starts on `measureId` and runs until the next section. */
+export interface Section {
+  id: string
+  name: string
+  measureId: string
+  /** One of the predefined pastel ids. Missing colors fall back to the first pastel. */
+  color?: string
 }
 
 export interface Project {
@@ -79,6 +95,7 @@ export interface Project {
   timeSignature: TimeSignature
   instrument: Instrument
   measures: Measure[]
+  sections?: Section[]
   createdAt: number
   updatedAt: number
 }

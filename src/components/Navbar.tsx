@@ -6,7 +6,6 @@ import { cx } from './ui'
 const PLACES: { id: Screen; label: string }[] = [
   { id: 'library', label: 'Library' },
   { id: 'editor', label: 'Editor' },
-  { id: 'player', label: 'Player' },
 ]
 
 export function Navbar() {

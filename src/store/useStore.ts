@@ -30,12 +30,17 @@ import {
   setTechniques,
   setTempo,
   setTimeSignature,
+  setLyric,
+  setSection,
+  sectionRange,
+  sectionStartsAt,
   setWritten,
   shiftCursor,
   updateMeta,
   countNotesOnString,
   notesLostForPreset,
 } from '../model/score'
+import { nextNote, slideToward, techniqueForKey } from '../model/technique'
 import { clampBpm, measureLength, measureStartTicks, ticksOf } from '../model/timing'
 import { FOLDER_COLORS, FOLDER_TYPES, isFolderType, type FolderColorId, type FolderType } from '../library/folders'
 import type { Clipboard, Cursor, EditResult, Pitch, Project, Technique, TimeSignature, WrittenDuration } from '../model/types'
@@ -43,7 +48,7 @@ import { exportEnvelope, parseProjectFile } from '../model/validate'
 import { indexedDbRepository, memoryRepository, type LibraryFileMeta, type SongRepository, type SongSummary } from '../persistence/db'
 import { uid } from '../model/ids'
 
-export type Screen = 'library' | 'editor' | 'player'
+export type Screen = 'library' | 'editor'
 
 export interface Folder {
   id: string
@@ -66,6 +71,7 @@ export type Dialog =
   | { type: 'confirm-delete-song'; id: string; title: string }
   | { type: 'confirm-remove-string'; stringId: string; noteCount: number; name: string }
   | { type: 'confirm-preset'; presetId: string; noteCount: number; name: string }
+  | { type: 'section' }
   | { type: 'confirm-delete-measure'; index: number }
   | { type: 'confirm-meter'; signature: TimeSignature; measureIndex: number | null; message: string }
   | { type: 'message'; title: string; body: string }
@@ -576,6 +582,53 @@ export function insertRest() {
   take(placeRest(projectOf(state), state.cursor.measureIndex, state.cursor.tick, state.entry))
 }
 
+export function toggleTechniqueFromKey(key: string): boolean {
+  const parsed = techniqueForKey(key)
+  if (!parsed) return false
+  const state = useStore.getState()
+  if (state.fretBuffer) return false
+  const project = projectOf(state)
+  const ids = state.selectedNoteIds.length
+    ? state.selectedNoteIds
+    : [noteAtCell(project, state.cursor.measureIndex, state.cursor.stringIndex, state.cursor.tick)?.id].filter((id): id is string => Boolean(id))
+  if (!ids.length) {
+    useStore.setState({ banner: { tone: 'error', text: 'Enter a note before adding a technique.' } })
+    return true
+  }
+  const first = project.measures.flatMap((measure) => measure.notes).find((note) => note.id === ids[0])
+  if (!first || first.rest) {
+    useStore.setState({ banner: { tone: 'error', text: 'Rests cannot take a guitar technique.' } })
+    return true
+  }
+  let technique: Technique | null = parsed.kind === 'toggle' ? parsed.technique : null
+  if (parsed.kind === 'slide') {
+    const following = nextNote(project, first)
+    technique = slideToward(first.fret, following?.fret ?? null)
+    if (!technique) {
+      useStore.setState({ banner: { tone: 'error', text: 'Slide needs a following note on the same string at a different fret.' } })
+      return true
+    }
+  }
+  if (!technique) return true
+  const turningOff = first.techniques.some((item) => item.type === technique.type)
+  let next = project
+  for (const id of ids) {
+    const found = next.measures.flatMap((measure) => measure.notes).find((note) => note.id === id)
+    if (!found) continue
+    const techniques = turningOff
+      ? found.techniques.filter((item) => item.type !== technique.type)
+      : mergeTechnique(found.techniques, technique)
+    const result = setTechniques(next, id, techniques)
+    if (!result.ok) {
+      useStore.setState({ banner: { tone: 'error', text: result.error } })
+      return true
+    }
+    next = result.project
+  }
+  commit(next)
+  return true
+}
+
 export function applyTechnique(technique: Technique) {
   const state = useStore.getState()
   const project = projectOf(state)
@@ -702,6 +755,62 @@ export function nudgeBar(direction: -1 | 1) {
   if (project === projectOf(useStore.getState())) return
   commit(project)
   useStore.setState((state) => ({ cursor: { ...state.cursor, measureIndex: index + direction } }))
+}
+
+export function setLyricHere(text: string) {
+  const state = useStore.getState()
+  commit(setLyric(projectOf(state), state.cursor.measureIndex, state.cursor.tick, text), 'lyric')
+}
+
+export function removeSection() {
+  const state = useStore.getState()
+  const index = state.cursor.measureIndex
+  if (!sectionStartsAt(projectOf(state), index)) return
+  commit(setSection(projectOf(state), index, ''))
+  useStore.setState({ dialog: null })
+}
+
+export function deleteSectionBars() {
+  const state = useStore.getState()
+  const project = projectOf(state)
+  const range = sectionRange(project, state.cursor.measureIndex)
+  if (!range) return
+  const count = range.end - range.start
+  if (project.measures.length - count < 1) {
+    useStore.setState({ banner: { tone: 'error', text: 'A score needs at least one measure.' } })
+    return
+  }
+  let next = project
+  for (let index = range.end - 1; index >= range.start; index -= 1) {
+    const result = deleteMeasure(next, index)
+    if (!result.ok) {
+      useStore.setState({ banner: { tone: 'error', text: result.error } })
+      return
+    }
+    next = result.project
+  }
+  commit(next)
+  useStore.setState({
+    dialog: null,
+    cursor: { ...useStore.getState().cursor, measureIndex: Math.min(range.start, next.measures.length - 1), tick: 0 },
+  })
+}
+
+export function saveSection(name: string, color?: string) {
+  const state = useStore.getState()
+  let project = projectOf(state)
+  let index = state.cursor.measureIndex
+  const naming = name.trim().length > 0
+  const here = project.measures[index]
+  if (naming && here && !sectionStartsAt(project, index) && here.notes.length > 0) {
+    project = addMeasure(project, index)
+    index += 1
+  }
+  commit(setSection(project, index, name, color))
+  useStore.setState({
+    dialog: null,
+    cursor: { ...useStore.getState().cursor, measureIndex: index, tick: 0 },
+  })
 }
 
 export function editMeta(patch: Partial<Pick<Project, 'title' | 'artist' | 'subtitle'>>) {
@@ -884,7 +993,7 @@ export function toggleDensity() {
 }
 
 export function setZoom(zoom: number) {
-  useStore.setState({ zoom: clamp(zoom, 0.45, 2.4) })
+  useStore.setState({ zoom: clamp(zoom, 0.8, 2) })
 }
 
 export function playToggle() {
@@ -899,6 +1008,10 @@ export function playFrom(measureIndex: number) {
   engine.play(tick)
 }
 
+export function playFromTick(tick: number) {
+  engine.play(Math.max(0, Math.round(tick)))
+}
+
 export function stopPlayback() {
   stopFileAudio()
   useStore.setState({ playingFileId: null })
@@ -906,12 +1019,9 @@ export function stopPlayback() {
 }
 
 export function goScreen(screen: Screen) {
-  if (screen !== 'player') {
-    stopFileAudio()
-    useStore.setState({ playingFileId: null })
-  }
-  if (screen !== 'editor' && screen !== 'player') engine.stop()
-  useStore.setState({ screen })
+  stopFileAudio()
+  useStore.setState({ playingFileId: null, screen })
+  if (screen !== 'editor') engine.stop()
 }
 
 export async function openSong(id: string, screen: Screen = 'editor') {
@@ -1060,12 +1170,6 @@ export async function removeLibraryFile(id: string) {
   useStore.setState({ files: await repo.listFiles(), playingFileId: useStore.getState().playingFileId === id ? null : useStore.getState().playingFileId })
 }
 
-export async function playSong(id: string) {
-  stopFileAudio()
-  await openSong(id, 'player')
-  engine.play(0)
-}
-
 export async function playLibraryFile(id: string) {
   const file = await repo.getFile(id)
   if (!file) return
@@ -1080,7 +1184,7 @@ export async function playLibraryFile(id: string) {
     useStore.setState({ banner: { tone: 'error', text: 'That file could not be played.' } })
     return
   }
-  useStore.setState((state) => ({ screen: 'player', playingFileId: id, playback: { ...state.playback, status: 'playing' } }))
+  useStore.setState((state) => ({ playingFileId: id, playback: { ...state.playback, status: 'playing' } }))
 }
 
 export function toggleHeard() {

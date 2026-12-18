@@ -17,6 +17,10 @@ export function folderColor(id: string) {
   return FOLDER_COLORS.find((color) => color.id === id) ?? FOLDER_COLORS[0]
 }
 
+export function isFolderColor(value: string | null | undefined): value is FolderColorId {
+  return FOLDER_COLORS.some((color) => color.id === value)
+}
+
 export function isFolderType(value: string): value is FolderType {
   return (FOLDER_TYPES as readonly string[]).includes(value)
 }

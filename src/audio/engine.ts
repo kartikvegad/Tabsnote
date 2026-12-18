@@ -1,5 +1,6 @@
 import { buildPlayEvents, type PlayEvent } from '../model/playback'
 import { midiToFrequency } from '../model/pitch'
+import { renderPluck } from './pluck'
 import { PPQ, buildTempoMap, measureStartTicks, secondsToTicks, ticksToSeconds, type TempoMap } from '../model/timing'
 import type { Project } from '../model/types'
 
@@ -336,31 +337,37 @@ export class PlaybackEngine {
       this.nodes.push(src)
       return
     }
-    const length = Math.max(8, Math.round(ctx.sampleRate / (event.harmonic ? freq * 2 : freq)))
-    const buffer = ctx.createBuffer(1, length, ctx.sampleRate)
-    const channel = buffer.getChannelData(0)
-    for (let i = 0; i < length; i += 1) channel[i] = Math.random() * 2 - 1
+    const voiced = event.harmonic ? freq * 2 : freq
+    const seconds = Math.min(2.8, Math.max(event.palmMute ? 0.16 : 0.35, duration + 0.04))
+    const samples = renderPluck(ctx.sampleRate, voiced, seconds, {
+      decay: event.palmMute ? 0.9 : event.soft ? 0.992 : 0.998,
+      body: event.palmMute ? 0.05 : event.harmonic ? 0.1 : 0.22,
+      brightness: event.palmMute ? 0.18 : event.harmonic ? 0.95 : event.soft ? 0.4 : 0.72,
+    })
+    const buffer = ctx.createBuffer(1, samples.length, ctx.sampleRate)
+    buffer.getChannelData(0).set(samples)
+    const period = Math.max(2, Math.round(ctx.sampleRate / voiced))
+    const tune = voiced / (ctx.sampleRate / period)
     const src = ctx.createBufferSource()
     src.buffer = buffer
-    src.loop = true
     const filter = ctx.createBiquadFilter()
     filter.type = 'lowpass'
-    filter.frequency.value = event.palmMute ? 480 : event.tap ? 3400 : event.harmonic ? 4200 : event.soft ? 1400 : 2100
+    filter.frequency.value = event.palmMute ? 900 : event.tap ? 5200 : event.harmonic ? 6400 : event.soft ? 2400 : 4800
     const gain = ctx.createGain()
-    const attack = event.soft ? 0.018 : 0.004
-    const peak = Math.max(0.0002, velocity * (event.harmonic ? 0.55 : 0.9))
-    const releaseAt = when + Math.max(duration, attack + 0.04)
+    const attack = event.soft ? 0.012 : 0.003
+    const peak = Math.max(0.0002, velocity * (event.harmonic ? 0.5 : event.palmMute ? 0.7 : 0.85))
+    const releaseAt = when + Math.max(duration, attack + 0.05)
     gain.gain.setValueAtTime(0.0001, when)
     gain.gain.exponentialRampToValueAtTime(peak, when + attack)
     gain.gain.exponentialRampToValueAtTime(0.0001, releaseAt)
     const endRatio = event.glideToMidi ? event.glideToMidi / midi : 2 ** ((event.bendEnd ?? 0) / 12)
     const startRatio = 2 ** ((event.bendStart ?? 0) / 12)
-    src.playbackRate.setValueAtTime(startRatio, when)
+    src.playbackRate.setValueAtTime(tune * startRatio, when)
     if (event.bendPeak) {
-      src.playbackRate.linearRampToValueAtTime(2 ** (event.bendPeak / 12), when + duration * 0.45)
-      src.playbackRate.linearRampToValueAtTime(1, when + duration * 0.9)
+      src.playbackRate.linearRampToValueAtTime(tune * 2 ** (event.bendPeak / 12), when + duration * 0.45)
+      src.playbackRate.linearRampToValueAtTime(tune, when + duration * 0.9)
     } else if (startRatio !== 1 || endRatio !== 1) {
-      src.playbackRate.linearRampToValueAtTime(endRatio, when + duration * 0.75)
+      src.playbackRate.linearRampToValueAtTime(tune * endRatio, when + duration * 0.75)
     }
     if (event.vibrato) {
       const lfo = ctx.createOscillator()

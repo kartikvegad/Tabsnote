@@ -68,6 +68,66 @@ export function techniqueMark(technique: Technique): string {
   }
 }
 
+/** Keys typed on a selected note. The same mark is printed on the tab. */
+export const TECHNIQUE_KEY: Partial<Record<TechniqueType, string>> = {
+  'hammer-on': 'h',
+  'pull-off': 'p',
+  'slide-up': '/',
+  'slide-down': '\\',
+  bend: 'b',
+  release: 'r',
+  vibrato: '~',
+  'palm-mute': 'm',
+  dead: 'x',
+  harmonic: '*',
+  'let-ring': 'l',
+  tap: 't',
+}
+
+export type TechniqueKey =
+  | { kind: 'toggle'; technique: Technique }
+  | { kind: 'slide' }
+
+export function techniqueForKey(key: string): TechniqueKey | null {
+  const symbol = key === '/' || key === '\\' || key === '~' || key === '*' ? key : key.toLowerCase()
+  switch (symbol) {
+    case 'h':
+      return { kind: 'toggle', technique: { type: 'hammer-on' } }
+    case 'p':
+      return { kind: 'toggle', technique: { type: 'pull-off' } }
+    case '/':
+      return { kind: 'toggle', technique: { type: 'slide-up' } }
+    case '\\':
+      return { kind: 'toggle', technique: { type: 'slide-down' } }
+    case 's':
+      return { kind: 'slide' }
+    case 'b':
+      return { kind: 'toggle', technique: { type: 'bend', semitones: 1 } }
+    case 'r':
+      return { kind: 'toggle', technique: { type: 'release' } }
+    case '~':
+    case 'v':
+      return { kind: 'toggle', technique: { type: 'vibrato' } }
+    case 'x':
+      return { kind: 'toggle', technique: { type: 'dead' } }
+    case 'm':
+      return { kind: 'toggle', technique: { type: 'palm-mute' } }
+    case '*':
+      return { kind: 'toggle', technique: { type: 'harmonic' } }
+    case 'l':
+      return { kind: 'toggle', technique: { type: 'let-ring' } }
+    case 't':
+      return { kind: 'toggle', technique: { type: 'tap' } }
+    default:
+      return null
+  }
+}
+
+export function slideToward(fret: number | null, nextFret: number | null): Technique | null {
+  if (fret == null || nextFret == null || fret === nextFret) return null
+  return { type: nextFret > fret ? 'slide-up' : 'slide-down' }
+}
+
 export function formatBend(semitones: number): string {
   if (semitones === 0.5) return '.5'
   if (semitones === 1.5) return '1.5'

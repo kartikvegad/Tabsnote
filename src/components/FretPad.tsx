@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { commitFret, eraseSelection, typeDigit } from '../store/useStore'
+import { commitFret, eraseSelection, toggleTechniqueFromKey, typeDigit } from '../store/useStore'
 
 export function FretPad() {
   const [visible, setVisible] = useState(false)
@@ -16,6 +16,11 @@ export function FretPad() {
       {['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'].map((digit) => (
         <button key={digit} type="button" className="h-10 rounded-full bg-surface-3 font-mono text-[16px] text-ink" onClick={() => typeDigit(digit)}>
           {digit}
+        </button>
+      ))}
+      {['h', 'p', '/', '\\', 's', 'b', 'r', '~', 'x', 'm', '*', 't', 'l'].map((key) => (
+        <button key={key} type="button" title={key} className="h-10 rounded-full bg-surface-3 font-mono text-[14px] text-ink" onClick={() => toggleTechniqueFromKey(key)}>
+          {key}
         </button>
       ))}
       <button type="button" className="col-span-3 h-10 rounded-full bg-surface-3 text-[12px] text-ink" onClick={() => eraseSelection()}>Delete</button>

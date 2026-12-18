@@ -5,7 +5,6 @@ import { FretPad } from './components/FretPad'
 import { Inspector } from './components/Inspector'
 import { LibraryView } from './components/LibraryView'
 import { Navbar } from './components/Navbar'
-import { PlayerView } from './components/PlayerView'
 import { SongSidebar } from './components/SongSidebar'
 import { StatusBar } from './components/StatusBar'
 import { TabCanvas } from './components/TabCanvas'
@@ -42,11 +41,10 @@ export function App() {
   }
 
   return (
-    <div className="flex h-dvh flex-col bg-bg text-ink">
+    <div className="flex h-dvh flex-col overflow-hidden bg-bg text-ink">
       <Navbar />
       <div className="flex min-h-0 flex-1 flex-col">
         {screen === 'library' && <LibraryView />}
-        {screen === 'player' && <PlayerView />}
         {screen === 'editor' && !hasSong && (
           <main className="grid flex-1 place-items-center px-6 text-center">
             <div>
@@ -72,7 +70,7 @@ export function App() {
               <div className="flex min-w-0 flex-1 flex-col">
                 <EditorBar />
                 <Toolbar />
-                <div className="relative min-h-0 flex-1">
+                <div className="relative min-h-0 flex-1 overflow-hidden">
                   <TabCanvas />
                   <FretPad />
                 </div>

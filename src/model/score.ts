@@ -14,12 +14,13 @@ import type {
   Pitch,
   Project,
   Technique,
+  Section,
   TimeSignature,
   WrittenDuration,
 } from './types'
 
 export function emptyMeasure(): Measure {
-  return { id: uid('bar'), notes: [], timeSignature: null, tempo: null }
+  return { id: uid('bar'), notes: [], timeSignature: null, tempo: null, lyrics: [] }
 }
 
 export function fail(project: Project, error: string): EditResult {
@@ -183,6 +184,7 @@ export function duplicateMeasure(project: Project, index: number): EditResult {
     ...structuredClone(measure),
     id: uid('bar'),
     notes: measure.notes.map((note) => ({ ...note, id: uid('note') })),
+    lyrics: (measure.lyrics ?? []).map((lyric) => ({ ...lyric, id: uid('lyr') })),
   }
   const measures = project.measures.slice()
   measures.splice(index + 1, 0, copy)
@@ -191,8 +193,73 @@ export function duplicateMeasure(project: Project, index: number): EditResult {
 
 export function deleteMeasure(project: Project, index: number): EditResult {
   if (project.measures.length <= 1) return fail(project, 'A score needs at least one measure.')
+  const removed = project.measures[index]
+  if (!removed) return fail(project, 'That measure does not exist.')
   const measures = project.measures.filter((_, item) => item !== index)
-  return ok({ ...project, measures })
+  const sections = (project.sections ?? []).filter((section) => section.measureId !== removed.id)
+  return ok({ ...project, measures, sections })
+}
+
+export function setSection(project: Project, measureIndex: number, name: string, color?: string): Project {
+  const measure = project.measures[measureIndex]
+  if (!measure) return project
+  const trimmed = name.trim().slice(0, 40)
+  const existing = (project.sections ?? []).find((section) => section.measureId === measure.id)
+  const rest = (project.sections ?? []).filter((section) => section.measureId !== measure.id)
+  if (!trimmed) return { ...project, sections: rest }
+  const chosen = color?.trim() || existing?.color
+  const section: Section = {
+    id: existing?.id ?? uid('sec'),
+    name: trimmed,
+    measureId: measure.id,
+    ...(chosen ? { color: chosen } : {}),
+  }
+  return { ...project, sections: [...rest, section] }
+}
+
+export function sectionAt(project: Project, measureIndex: number): Section | null {
+  const measure = project.measures[measureIndex]
+  if (!measure) return null
+  return (project.sections ?? []).find((section) => section.measureId === measure.id) ?? null
+}
+
+export function setLyric(project: Project, measureIndex: number, tick: number, text: string): Project {
+  const measure = project.measures[measureIndex]
+  if (!measure) return project
+  const length = measureLength(project, measure)
+  if (!Number.isInteger(tick) || tick < 0 || tick >= length) return project
+  const clipped = text.slice(0, 24)
+  const existing = (measure.lyrics ?? []).find((lyric) => lyric.tick === tick)
+  const lyrics = (measure.lyrics ?? []).filter((lyric) => lyric.tick !== tick)
+  if (clipped.trim()) lyrics.push({ id: existing?.id ?? uid('lyr'), tick, text: clipped })
+  lyrics.sort((left, right) => left.tick - right.tick)
+  return replaceMeasure(project, measureIndex, { ...measure, lyrics })
+}
+
+export function sectionStartsAt(project: Project, measureIndex: number): string | null {
+  return sectionAt(project, measureIndex)?.name ?? null
+}
+
+export function sectionRange(project: Project, measureIndex: number): { start: number; end: number } | null {
+  if (!sectionStartsAt(project, measureIndex)) return null
+  let end = project.measures.length
+  for (let index = measureIndex + 1; index < project.measures.length; index += 1) {
+    if (sectionStartsAt(project, index)) {
+      end = index
+      break
+    }
+  }
+  return { start: measureIndex, end }
+}
+
+export function sectionNameAt(project: Project, measureIndex: number): string | null {
+  let name: string | null = null
+  const last = Math.min(measureIndex, project.measures.length - 1)
+  for (let index = 0; index <= last; index += 1) {
+    const started = sectionStartsAt(project, index)
+    if (started) name = started
+  }
+  return name
 }
 
 export function moveMeasure(project: Project, index: number, direction: -1 | 1): Project {
@@ -456,15 +523,26 @@ export function duplicateProject(project: Project): Project {
       return { ...string, id }
     }),
   }
-  copy.measures = copy.measures.map((measure) => ({
-    ...measure,
-    id: uid('bar'),
-    notes: measure.notes.map((note) => ({
-      ...note,
-      id: uid('note'),
-      stringId: note.stringId ? stringIds.get(note.stringId) ?? null : null,
-    })),
-  }))
+  const measureIds = new Map<string, string>()
+  copy.measures = copy.measures.map((measure) => {
+    const id = uid('bar')
+    measureIds.set(measure.id, id)
+    return {
+      ...measure,
+      id,
+      notes: measure.notes.map((note) => ({
+        ...note,
+        id: uid('note'),
+        stringId: note.stringId ? stringIds.get(note.stringId) ?? null : null,
+      })),
+      lyrics: (measure.lyrics ?? []).map((lyric) => ({ ...lyric, id: uid('lyr') })),
+    }
+  })
+  copy.sections = (copy.sections ?? []).flatMap((section) => {
+    const measureId = measureIds.get(section.measureId)
+    if (!measureId) return []
+    return [{ ...section, id: uid('sec'), measureId }]
+  })
   return copy
 }
 

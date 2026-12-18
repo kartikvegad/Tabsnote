@@ -1,4 +1,5 @@
-import type { Note, Pitch, Project, Technique, TimeSignature, WrittenDuration } from './types'
+import { isFolderColor } from '../library/folders'
+import type { Lyric, Note, Pitch, Project, Section, Technique, TimeSignature, WrittenDuration } from './types'
 import { PROJECT_VERSION } from './types'
 
 export interface ProjectFile {
@@ -99,13 +100,18 @@ export function parseProjectFile(raw: unknown): ParseResult {
     if (tempo != null && (typeof tempo !== 'number' || tempo < 40 || tempo > 280)) {
       return { ok: false, error: `Measure ${index + 1} has a tempo outside 40–280 BPM.` }
     }
+    const lyrics = readLyrics(bar.lyrics, index)
+    if (!lyrics.ok) return lyrics
     measures.push({
       id: bar.id,
       notes,
       timeSignature: barSignature,
       tempo: tempo == null ? null : Math.round(tempo),
+      lyrics: lyrics.lyrics,
     })
   }
+  const sections = readSections(record.sections, new Set(measures.map((measure) => measure.id)), warnings)
+  if (!sections.ok) return sections
   if (highFrets) warnings.push(`${highFrets} ${highFrets === 1 ? 'note is' : 'notes are'} above the fret limit. They were kept.`)
   const family = inst.family === 'guitar' || inst.family === 'bass' || inst.family === 'custom' ? inst.family : 'custom'
   const project: Project = {
@@ -125,10 +131,64 @@ export function parseProjectFile(raw: unknown): ParseResult {
       strings,
     },
     measures,
+    sections: sections.sections,
     createdAt: typeof record.createdAt === 'number' ? record.createdAt : Date.now(),
     updatedAt: Date.now(),
   }
   return { ok: true, project, warnings }
+}
+
+function readLyrics(value: unknown, measureIndex: number): { ok: true; lyrics: Lyric[] } | { ok: false; error: string } {
+  if (value == null) return { ok: true, lyrics: [] }
+  if (!Array.isArray(value)) return { ok: false, error: `Measure ${measureIndex + 1} lyrics are not a list.` }
+  const lyrics: Lyric[] = []
+  const ticks = new Set<number>()
+  for (const item of value) {
+    if (!item || typeof item !== 'object') return { ok: false, error: `A lyric in measure ${measureIndex + 1} is incomplete.` }
+    const lyric = item as Record<string, unknown>
+    if (typeof lyric.id !== 'string' || typeof lyric.text !== 'string') {
+      return { ok: false, error: `A lyric in measure ${measureIndex + 1} needs an id and text.` }
+    }
+    if (typeof lyric.tick !== 'number' || !Number.isInteger(lyric.tick) || lyric.tick < 0) {
+      return { ok: false, error: `A lyric in measure ${measureIndex + 1} is not on a whole tick.` }
+    }
+    if (ticks.has(lyric.tick)) return { ok: false, error: `Measure ${measureIndex + 1} has two lyrics on the same beat.` }
+    ticks.add(lyric.tick)
+    const text = lyric.text.trim().slice(0, 24)
+    if (!text) continue
+    lyrics.push({ id: lyric.id, tick: lyric.tick, text })
+  }
+  lyrics.sort((left, right) => left.tick - right.tick)
+  return { ok: true, lyrics }
+}
+
+function readSections(
+  value: unknown,
+  measureIds: Set<string>,
+  warnings: string[],
+): { ok: true; sections: Section[] } | { ok: false; error: string } {
+  if (value == null) return { ok: true, sections: [] }
+  if (!Array.isArray(value)) return { ok: false, error: 'Sections are not a list.' }
+  const sections: Section[] = []
+  const used = new Set<string>()
+  for (const item of value) {
+    if (!item || typeof item !== 'object') return { ok: false, error: 'A section in this file is incomplete.' }
+    const section = item as Record<string, unknown>
+    if (typeof section.id !== 'string' || typeof section.name !== 'string' || typeof section.measureId !== 'string') {
+      return { ok: false, error: 'A section needs an id, a name, and the measure it starts on.' }
+    }
+    const name = section.name.trim().slice(0, 40)
+    if (!name) continue
+    if (!measureIds.has(section.measureId)) {
+      warnings.push(`A section named “${name}” pointed at a missing measure and was dropped.`)
+      continue
+    }
+    if (used.has(section.measureId)) return { ok: false, error: 'Two sections start on the same measure.' }
+    used.add(section.measureId)
+    const color = typeof section.color === 'string' && isFolderColor(section.color) ? section.color : undefined
+    sections.push({ id: section.id, name, measureId: section.measureId, ...(color ? { color } : {}) })
+  }
+  return { ok: true, sections }
 }
 
 function readSignature(value: unknown): TimeSignature | null {

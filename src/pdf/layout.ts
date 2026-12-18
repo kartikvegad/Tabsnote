@@ -1,5 +1,7 @@
-import { formatPitch } from '../model/pitch'
-import { techniqueMark } from '../model/technique'
+import { FOLDER_COLORS, folderColor, isFolderColor } from '../library/folders'
+import { formatPitch, pitchClass } from '../model/pitch'
+import { sectionAt, sectionStartsAt } from '../model/score'
+import { nextNote, previousNote, techniqueMark } from '../model/technique'
 import { measureLength, effectiveSignature } from '../model/timing'
 import type { Measure, Note, Project, WrittenDuration } from '../model/types'
 
@@ -17,12 +19,12 @@ export interface TextMetrics {
   sans: (text: string, size: number) => number
 }
 
-export type PdfColor = 'ink' | 'muted' | 'paper'
+export type PdfColor = 'ink' | 'muted' | 'paper' | 'accent'
 
 export type PdfOp =
-  | { op: 'text'; x: number; baseline: number; text: string; size: number; font: 'sans' | 'sans-bold' | 'mono'; color: PdfColor; align?: 'left' | 'center' }
-  | { op: 'line'; x1: number; y1: number; x2: number; y2: number; weight: number; color: PdfColor }
-  | { op: 'rect'; x: number; y: number; w: number; h: number; color: PdfColor }
+  | { op: 'text'; x: number; baseline: number; text: string; size: number; font: 'sans' | 'sans-bold' | 'mono'; color: PdfColor; align?: 'left' | 'center'; surface?: 'card' }
+  | { op: 'line'; x1: number; y1: number; x2: number; y2: number; weight: number; color: PdfColor; surface?: 'card' }
+  | { op: 'rect'; x: number; y: number; w: number; h: number; color: PdfColor; fill?: string; surface?: 'card' }
 
 export interface FretBox {
   page: number
@@ -86,7 +88,8 @@ export function layoutPdf(project: Project, options: PdfOptions, metrics: TextMe
 
   const minAt = (size: number) => project.measures.map((measure) => minMeasureWidth(project, measure, size, options.showRhythm, metrics))
   let minimums = minAt(fontSize)
-  let packed = packMeasures(project.measures, minimums, maxPer, staffW)
+  const breaks = project.measures.map((_, index) => index > 0 && Boolean(sectionStartsAt(project, index)))
+  let packed = packMeasures(project.measures, minimums, maxPer, staffW, breaks)
   const tooWide = () => packed.some((group, index) => {
     const start = packed.slice(0, index).reduce((sum, item) => sum + item.measures.length, 0)
     return group.measures.length === 1 && minimums[start] > staffW + 0.5
@@ -95,7 +98,7 @@ export function layoutPdf(project: Project, options: PdfOptions, metrics: TextMe
     while (fontSize > 8 && tooWide()) {
       fontSize -= 0.5
       minimums = minAt(fontSize)
-      packed = packMeasures(project.measures, minimums, maxPer, staffW)
+      packed = packMeasures(project.measures, minimums, maxPer, staffW, breaks)
     }
     warnings.push('Text size was reduced so fret numbers fit on the page.')
   }
@@ -127,20 +130,97 @@ export function layoutPdf(project: Project, options: PdfOptions, metrics: TextMe
 
   y = drawHeader(page, project, metrics, margin, y, pageW - margin)
   let systemIndex = 0
-  for (const group of packed) {
-    const height = systemHeight(project.instrument.strings.length, fontSize, options.showRhythm)
-    if (y + height > contentBottom && page.systems.length > 0) pushPage()
-    drawSystem(page, project, group.measures, group.offset, y, {
-      margin, labelW, staffW, fontSize, showRhythm: options.showRhythm, pageIndex: pages.length, systemIndex, fretBoxes,
-    })
-    page.systems.push({
-      measureIds: group.measures.map((measure) => measure.id),
-      stringCount: project.instrument.strings.length,
-      top: y,
-      height,
-    })
-    y += height + 12
-    systemIndex += 1
+  let groupIndex = 0
+  while (groupIndex < packed.length) {
+    const sectionId = coveringSection(project, packed[groupIndex].offset)?.id ?? ''
+    const run = []
+    while (groupIndex < packed.length && (coveringSection(project, packed[groupIndex].offset)?.id ?? '') === sectionId) {
+      run.push(packed[groupIndex])
+      groupIndex += 1
+    }
+    const section = coveringSection(project, run[0].offset)
+    const fill = section ? sectionFill(project, run[0].offset) : null
+    if (!section || !fill) {
+      for (const group of run) {
+        const height = systemHeight(project.instrument.strings.length, fontSize, options.showRhythm)
+        if (y + height > contentBottom && page.systems.length > 0) pushPage()
+        drawSystem(page, project, group.measures, group.offset, y, {
+          margin, labelW, staffW, fontSize, showRhythm: options.showRhythm, pageIndex: pages.length, systemIndex, fretBoxes,
+        })
+        page.systems.push({
+          measureIds: group.measures.map((measure) => measure.id),
+          stringCount: project.instrument.strings.length,
+          top: y,
+          height,
+        })
+        y += height + 12
+        systemIndex += 1
+      }
+      continue
+    }
+    const titleH = 18
+    const padBottom = 8
+    const innerGap = 8
+    let batch: typeof run = []
+    const flush = () => {
+      if (!batch.length) return
+      const heights = batch.map(() => systemHeight(project.instrument.strings.length, fontSize, options.showRhythm))
+      const inner = heights.reduce((sum, value) => sum + value, 0) + innerGap * (heights.length - 1)
+      const boxH = titleH + inner + padBottom
+      page.ops.push({
+        op: 'rect',
+        x: margin - 8,
+        y,
+        w: pageW - margin * 2 + 16,
+        h: boxH,
+        color: 'paper',
+        fill,
+        surface: 'card',
+      })
+      page.ops.push({
+        op: 'text',
+        x: margin,
+        baseline: y + 13,
+        text: section.name.slice(0, 40),
+        size: 12,
+        font: 'sans-bold',
+        color: 'accent',
+        surface: 'card',
+      })
+      let cursor = y + titleH
+      batch.forEach((group, index) => {
+        const from = page.ops.length
+        drawSystem(page, project, group.measures, group.offset, cursor, {
+          margin, labelW, staffW, fontSize, showRhythm: options.showRhythm, pageIndex: pages.length, systemIndex, fretBoxes,
+        })
+        markCard(page, from, fill)
+        page.systems.push({
+          measureIds: group.measures.map((measure) => measure.id),
+          stringCount: project.instrument.strings.length,
+          top: cursor,
+          height: heights[index],
+        })
+        cursor += heights[index] + innerGap
+        systemIndex += 1
+      })
+      y += boxH + 14
+      batch = []
+    }
+    for (const group of run) {
+      const height = systemHeight(project.instrument.strings.length, fontSize, options.showRhythm)
+      const nextInner = batch.length === 0
+        ? height
+        : batch.length * height + innerGap * batch.length + height
+      const nextBox = titleH + nextInner + padBottom
+      if (batch.length > 0 && y + nextBox > contentBottom) {
+        flush()
+        pushPage()
+      } else if (batch.length === 0 && y + titleH + height + padBottom > contentBottom && page.systems.length > 0) {
+        pushPage()
+      }
+      batch.push(group)
+    }
+    flush()
   }
   drawLegend(page, project, margin, y, pageW - margin * 2, contentBottom, () => {
     pushPage()
@@ -213,19 +293,19 @@ function drawSystem(
 ) {
   const gap = ctx.fontSize + 10
   const numH = 12
-  const techH = 12
+  const lyricH = 14
   const rhythmH = ctx.showRhythm ? 12 : 0
-  const staffTop = top + numH + techH + rhythmH
+  const staffTop = top + numH + lyricH + rhythmH
   const stringY = (index: number) => staffTop + gap / 2 + index * gap
   project.instrument.strings.forEach((string, index) => {
     page.ops.push({
       op: 'text',
       x: ctx.margin,
       baseline: stringY(index) + ctx.fontSize * 0.3,
-      text: formatPitch(string.pitch),
-      size: 8,
-      font: 'mono',
-      color: 'muted',
+      text: string.name || pitchClass(string.pitch),
+      size: 9,
+      font: 'sans',
+      color: 'ink',
     })
   })
   const firstY = stringY(0)
@@ -239,16 +319,51 @@ function drawSystem(
   const widths = measures.map((_measure, index) => mins[index] + extra * (ticks[index] / tickSum))
   let x = ctx.margin + ctx.labelW
   const endOfSong = offset + measures.length === project.measures.length
-  measures.forEach((measure, index) => {
+  const plans = measures.map((measure, index) => {
     const width = widths[index]
+    const length = ticks[index]
+    const origin = x
+    x += width
+    const strings = project.instrument.strings.map((string, stringIndex) => {
+      const notes = measure.notes.filter((note) => note.stringId === string.id && !note.rest && note.tick < length)
+      const boxes = placeLabels(notes, length, width, ctx.fontSize, (text, size) => approxMono(text, size), gapBeforeIds(project, notes))
+      return { stringIndex, notes, boxes }
+    })
+    return { measure, index, width, length, origin, strings }
+  })
+  const placed = new Map<string, { cx: number; y: number; stringIndex: number }>()
+  for (const plan of plans) {
+    for (const row of plan.strings) {
+      const y = stringY(row.stringIndex)
+      for (const box of row.boxes) placed.set(box.id, { cx: plan.origin + box.x + box.w / 2, y, stringIndex: row.stringIndex })
+    }
+  }
+  const marks: { x: number; y: number; text: string; stringIndex: number }[] = []
+  for (const plan of plans) {
+    for (const row of plan.strings) {
+      for (const note of row.notes) {
+        const kind = note.techniques.find((technique) => LINKED.has(technique.type))
+        if (!kind) continue
+        const backward = kind.type === 'hammer-on' || kind.type === 'pull-off'
+        const partner = backward ? previousNote(project, note) : nextNote(project, note)
+        const here = placed.get(note.id)
+        const there = partner ? placed.get(partner.id) : undefined
+        if (!here || !there || here.stringIndex !== there.stringIndex || Math.abs(here.y - there.y) > 0.5) continue
+        marks.push({ x: (here.cx + there.cx) / 2, y: here.y, text: techniqueMark(kind), stringIndex: here.stringIndex })
+      }
+    }
+  }
+  for (const plan of plans) {
+    const { measure, index, width, length, origin } = plan
     const number = offset + index + 1
-    page.ops.push({ op: 'text', x: x + 2, baseline: top + 9, text: String(number), size: 8, font: 'mono', color: 'muted' })
+    page.ops.push({ op: 'text', x: origin + 2, baseline: top + 9, text: String(number), size: 8, font: 'mono', color: 'muted' })
     const signature = effectiveSignature(project, measure)
     const previous = offset + index === 0 ? null : effectiveSignature(project, project.measures[offset + index - 1])
+    const meterX = origin + 18
     if (!previous || previous.beats !== signature.beats || previous.beatValue !== signature.beatValue) {
       page.ops.push({
         op: 'text',
-        x: x + 18,
+        x: meterX,
         baseline: top + 9,
         text: `${signature.beats}/${signature.beatValue}`,
         size: 8,
@@ -256,50 +371,115 @@ function drawSystem(
         color: 'ink',
       })
     }
-    if (measure.tempo != null) {
-      page.ops.push({ op: 'text', x: x + width - 42, baseline: top + 9, text: `BPM ${measure.tempo}`, size: 8, font: 'mono', color: 'ink' })
+    for (const lyric of measure.lyrics ?? []) {
+      if (!lyric.text || lyric.tick < 0 || lyric.tick >= length) continue
+      page.ops.push({
+        op: 'text',
+        x: origin + (lyric.tick / length) * width,
+        baseline: top + numH + 11,
+        text: lyric.text,
+        size: 9,
+        font: 'sans',
+        color: 'ink',
+        align: 'center',
+      })
     }
-    page.ops.push({ op: 'line', x1: x, y1: firstY, x2: x, y2: lastY, weight: 1, color: 'ink' })
-    const length = ticks[index]
-    project.instrument.strings.forEach((string, stringIndex) => {
-      const notes = measure.notes.filter((note) => note.stringId === string.id && !note.rest && note.tick < length)
-      const boxes = placeLabels(notes, length, width, ctx.fontSize, (text, size) => approxMono(text, size))
-      drawBrokenLine(page, x, x + width, stringY(stringIndex), boxes)
-      for (const box of boxes) {
-        const absX = x + box.x
+    if (measure.tempo != null) {
+      page.ops.push({ op: 'text', x: origin + width - 42, baseline: top + 9, text: `BPM ${measure.tempo}`, size: 8, font: 'mono', color: 'ink' })
+    }
+    for (const note of measure.notes) {
+      if (!note.rest || note.tick < 0 || note.tick >= length) continue
+      page.ops.push({
+        op: 'text',
+        x: origin + (note.tick / length) * width,
+        baseline: staffTop - 1,
+        text: 'rest',
+        size: 7,
+        font: 'mono',
+        color: 'muted',
+        align: 'center',
+      })
+    }
+    page.ops.push({ op: 'line', x1: origin, y1: firstY, x2: origin, y2: lastY, weight: 1, color: 'ink' })
+    for (const row of plan.strings) {
+      const y = stringY(row.stringIndex)
+      const holes = [
+        ...row.boxes.map((box) => ({ start: origin + box.x - 1, end: origin + box.x + box.w + 1 })),
+        ...marks
+          .filter((mark) => mark.stringIndex === row.stringIndex && mark.x >= origin && mark.x < origin + width)
+          .map((mark) => ({ start: mark.x - ctx.fontSize * 0.4, end: mark.x + ctx.fontSize * 0.4 })),
+      ]
+      drawBrokenLine(page, origin, origin + width, y, holes)
+      for (const box of row.boxes) {
+        const absX = origin + box.x
+        const note = row.notes.find((item) => item.id === box.id)
         page.ops.push({
           op: 'rect',
-          x: absX - 0.5,
-          y: stringY(stringIndex) - ctx.fontSize * 0.55,
-          w: box.w + 1,
-          h: ctx.fontSize + 1,
+          x: absX - 0.4,
+          y: y - ctx.fontSize * 0.42,
+          w: box.w + 0.8,
+          h: ctx.fontSize * 0.84,
           color: 'paper',
         })
         page.ops.push({
           op: 'text',
           x: absX + box.w / 2,
-          baseline: stringY(stringIndex) + ctx.fontSize * 0.32,
+          baseline: y + ctx.fontSize * 0.28,
           text: box.text,
           size: ctx.fontSize,
           font: 'mono',
           color: 'ink',
           align: 'center',
         })
-        if (box.harmonic) drawDiamond(page, absX + box.w / 2, stringY(stringIndex), box.w / 2 + 2, ctx.fontSize * 0.55)
+        const above = (note?.techniques ?? [])
+          .filter((technique) => technique.type !== 'dead' && !LINKED.has(technique.type))
+          .map((technique) => techniqueMark(technique))
+        if (above.length) {
+          page.ops.push({
+            op: 'text',
+            x: absX + box.w / 2,
+            baseline: y - ctx.fontSize * 0.55,
+            text: above.join(' '),
+            size: 8,
+            font: 'mono',
+            color: 'muted',
+            align: 'center',
+          })
+        }
+        if (box.harmonic) drawDiamond(page, absX + box.w / 2, y, box.w / 2 + 2, ctx.fontSize * 0.55)
         ctx.fretBoxes.push({
           page: ctx.pageIndex,
           system: ctx.systemIndex,
-          stringIndex,
+          stringIndex: row.stringIndex,
           x: absX,
           w: box.w,
           text: box.text,
         })
       }
-    })
-    drawLane(page, measure, length, x, width, top + numH + 8, 8)
-    if (ctx.showRhythm) drawRhythm(page, measure, length, x, width, top + numH + techH + 8)
-    x += width
-  })
+      for (const mark of marks) {
+        if (mark.stringIndex !== row.stringIndex || mark.x < origin || mark.x >= origin + width) continue
+        page.ops.push({
+          op: 'rect',
+          x: mark.x - ctx.fontSize * 0.38,
+          y: y - ctx.fontSize * 0.42,
+          w: ctx.fontSize * 0.76,
+          h: ctx.fontSize * 0.84,
+          color: 'paper',
+        })
+        page.ops.push({
+          op: 'text',
+          x: mark.x,
+          baseline: y + ctx.fontSize * 0.28,
+          text: mark.text,
+          size: ctx.fontSize,
+          font: 'sans',
+          color: 'ink',
+          align: 'center',
+        })
+      }
+    }
+    if (ctx.showRhythm) drawRhythm(page, measure, length, origin, width, top + numH + lyricH + 8)
+  }
   page.ops.push({ op: 'line', x1: x, y1: firstY, x2: x, y2: lastY, weight: endOfSong ? 1.4 : 1, color: 'ink' })
   if (endOfSong) page.ops.push({ op: 'line', x1: x + 3, y1: firstY, x2: x + 3, y2: lastY, weight: 0.7, color: 'ink' })
 }
@@ -364,10 +544,27 @@ function labelFor(type: string): string {
 }
 
 interface Placed {
+  id: string
   x: number
   w: number
   text: string
   harmonic: boolean
+}
+
+const LINKED = new Set(['hammer-on', 'pull-off', 'slide-up', 'slide-down'])
+
+function gapBeforeIds(project: Project, notes: Note[]): Set<string> {
+  const ids = new Set(notes.map((note) => note.id))
+  const before = new Set<string>()
+  for (const note of notes) {
+    const kind = note.techniques.find((technique) => LINKED.has(technique.type))
+    if (!kind) continue
+    const backward = kind.type === 'hammer-on' || kind.type === 'pull-off'
+    const partner = backward ? previousNote(project, note) : nextNote(project, note)
+    if (!partner || !ids.has(partner.id)) continue
+    before.add(backward ? note.id : partner.id)
+  }
+  return before
 }
 
 function placeLabels(
@@ -376,25 +573,29 @@ function placeLabels(
   width: number,
   fontSize: number,
   measure: (text: string, size: number) => number,
+  gapBefore: Set<string>,
 ): Placed[] {
   const sorted = notes.slice().sort((a, b) => a.tick - b.tick || a.id.localeCompare(b.id))
   const gap = 2
+  const markGap = fontSize + 6
   const items = sorted.map((note) => {
     const text = note.techniques.some((technique) => technique.type === 'dead') ? 'X' : String(note.fret ?? 0)
     const w = Math.max(fontSize * 0.7, measure(text, fontSize) + 1)
     const span = Math.max(1, measureTicks)
     const desired = 4 + (note.tick / span) * Math.max(0, width - w - 8)
-    return { text, w, desired, harmonic: note.techniques.some((technique) => technique.type === 'harmonic') }
+    return { id: note.id, text, w, desired, harmonic: note.techniques.some((technique) => technique.type === 'harmonic') }
   })
   let cursor = 4
   const placed = items.map((item) => {
+    if (gapBefore.has(item.id)) cursor += markGap
     const x = Math.max(cursor, Math.min(item.desired, width - item.w - 2))
     cursor = x + item.w + gap
-    return { x, w: item.w, text: item.text, harmonic: item.harmonic }
+    return { id: item.id, x, w: item.w, text: item.text, harmonic: item.harmonic }
   })
   if (placed.length && placed[placed.length - 1].x + placed[placed.length - 1].w > width - 2) {
     let pack = 4
     for (const item of placed) {
+      if (gapBefore.has(item.id)) pack += markGap
       item.x = pack
       pack += item.w + gap
     }
@@ -402,14 +603,14 @@ function placeLabels(
   return placed
 }
 
-function drawBrokenLine(page: PdfPage, x0: number, x1: number, y: number, boxes: Placed[]) {
-  const cuts = boxes.map((box) => [x0 + box.x - 1, x0 + box.x + box.w + 1] as const).sort((a, b) => a[0] - b[0])
+function drawBrokenLine(page: PdfPage, x0: number, x1: number, y: number, holes: { start: number; end: number }[]) {
+  const cuts = holes.map((hole) => [hole.start, hole.end] as const).sort((a, b) => a[0] - b[0])
   let cursor = x0
   for (const [start, end] of cuts) {
-    if (start > cursor + 0.4) page.ops.push({ op: 'line', x1: cursor, y1: y, x2: start, y2: y, weight: 0.7, color: 'ink' })
+    if (start > cursor + 0.4) page.ops.push({ op: 'line', x1: cursor, y1: y, x2: start, y2: y, weight: 0.6, color: 'ink' })
     cursor = Math.max(cursor, end)
   }
-  if (x1 > cursor + 0.4) page.ops.push({ op: 'line', x1: cursor, y1: y, x2: x1, y2: y, weight: 0.7, color: 'ink' })
+  if (x1 > cursor + 0.4) page.ops.push({ op: 'line', x1: cursor, y1: y, x2: x1, y2: y, weight: 0.6, color: 'ink' })
 }
 
 function drawDiamond(page: PdfPage, cx: number, cy: number, rx: number, ry: number) {
@@ -417,30 +618,6 @@ function drawDiamond(page: PdfPage, cx: number, cy: number, rx: number, ry: numb
   page.ops.push({ op: 'line', x1: cx + rx, y1: cy, x2: cx, y2: cy + ry, weight: 0.6, color: 'ink' })
   page.ops.push({ op: 'line', x1: cx, y1: cy + ry, x2: cx - rx, y2: cy, weight: 0.6, color: 'ink' })
   page.ops.push({ op: 'line', x1: cx - rx, y1: cy, x2: cx, y2: cy - ry, weight: 0.6, color: 'ink' })
-}
-
-function drawLane(page: PdfPage, measure: Measure, length: number, x: number, width: number, baseline: number, size: number) {
-  const groups = new Map<number, Note[]>()
-  for (const note of measure.notes) {
-    if (note.tick < 0 || note.tick >= length) continue
-    const list = groups.get(note.tick) ?? []
-    list.push(note)
-    groups.set(note.tick, list)
-  }
-  for (const [tick, notes] of groups) {
-    const marks = new Set<string>()
-    for (const note of notes) {
-      if (note.rest) marks.add('rest')
-      for (const technique of note.techniques) {
-        if (technique.type === 'dead') continue
-        marks.add(techniqueMark(technique))
-      }
-    }
-    const text = [...marks].join(' ')
-    if (!text) continue
-    const left = x + 4 + (tick / Math.max(1, length)) * Math.max(0, width - 8)
-    page.ops.push({ op: 'text', x: left, baseline, text, size, font: 'mono', color: 'muted' })
-  }
 }
 
 function drawRhythm(page: PdfPage, measure: Measure, length: number, x: number, width: number, baseline: number) {
@@ -468,22 +645,26 @@ function minMeasureWidth(project: Project, measure: Measure, fontSize: number, s
       const text = note.techniques.some((technique) => technique.type === 'dead') ? 'X' : String(note.fret ?? 0)
       return Math.max(fontSize * 0.7, metrics.mono(text, fontSize) + 1)
     })
-    const need = 8 + widths.reduce((sum, value) => sum + value, 0) + Math.max(0, widths.length - 1) * 2
+    const need = 8 + widths.reduce((sum, value) => sum + value, 0) + Math.max(0, widths.length - 1) * 2 + gapBeforeIds(project, notes).size * (fontSize + 6)
     required = Math.max(required, need)
   }
   if (showRhythm) required = Math.max(required, 84)
   return required
 }
 
-function packMeasures(measures: Measure[], minimums: number[], maxPer: number, staffW: number): { measures: Measure[]; offset: number; reduced: boolean }[] {
+function packMeasures(measures: Measure[], minimums: number[], maxPer: number, staffW: number, breaks: boolean[]): { measures: Measure[]; offset: number; reduced: boolean }[] {
   const groups: { measures: Measure[]; offset: number; reduced: boolean }[] = []
   let index = 0
   while (index < measures.length) {
-    let count = Math.min(maxPer, measures.length - index)
+    let count = 1
     let reduced = false
-    while (count > 1 && sum(minimums.slice(index, index + count)) > staffW) {
-      count -= 1
-      reduced = true
+    while (count < Math.min(maxPer, measures.length - index)) {
+      if (breaks[index + count]) break
+      if (sum(minimums.slice(index, index + count + 1)) > staffW) {
+        reduced = true
+        break
+      }
+      count += 1
     }
     groups.push({ measures: measures.slice(index, index + count), offset: index, reduced })
     index += count
@@ -493,7 +674,40 @@ function packMeasures(measures: Measure[], minimums: number[], maxPer: number, s
 
 function systemHeight(stringCount: number, fontSize: number, showRhythm: boolean): number {
   const gap = fontSize + 10
-  return 12 + 12 + (showRhythm ? 12 : 0) + stringCount * gap + 6
+  return 12 + 14 + (showRhythm ? 12 : 0) + stringCount * gap + 6
+}
+
+function coveringSection(project: Project, measureIndex: number) {
+  for (let index = measureIndex; index >= 0; index -= 1) {
+    const section = sectionAt(project, index)
+    if (section) return section
+  }
+  return null
+}
+
+function sectionFill(project: Project, measureIndex: number): string {
+  let start = measureIndex
+  for (let index = measureIndex; index >= 0; index -= 1) {
+    if (sectionAt(project, index)) {
+      start = index
+      break
+    }
+  }
+  const section = sectionAt(project, start)
+  if (section && isFolderColor(section.color)) return folderColor(section.color).bg
+  let order = 0
+  for (let index = 0; index < start; index += 1) if (sectionStartsAt(project, index)) order += 1
+  return FOLDER_COLORS[order % FOLDER_COLORS.length].bg
+}
+
+function markCard(page: PdfPage, from: number, fill: string) {
+  for (let index = from; index < page.ops.length; index += 1) {
+    const op = page.ops[index]
+    if (op.op === 'rect' && op.color === 'paper') page.ops[index] = { ...op, surface: 'card', fill }
+    else if (op.op === 'text') page.ops[index] = { ...op, surface: 'card' }
+    else if (op.op === 'line') page.ops[index] = { ...op, surface: 'card' }
+    else page.ops[index] = { ...op, surface: 'card' }
+  }
 }
 
 function blankPage(width: number, height: number): PdfPage {

@@ -11,6 +11,7 @@ import {
   redo,
   saveNow,
   setDialog,
+  toggleTechniqueFromKey,
   typeDigit,
   undo,
   useStore,
@@ -108,6 +109,10 @@ export function useHotkeys() {
       if (!meta && /^[0-9]$/.test(key)) {
         event.preventDefault()
         typeDigit(key)
+        return
+      }
+      if (!meta && toggleTechniqueFromKey(key)) {
+        event.preventDefault()
       }
     }
     window.addEventListener('keydown', onKey)

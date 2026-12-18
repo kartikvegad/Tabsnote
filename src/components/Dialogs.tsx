@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { defaultPdfOptions, type PdfOptions } from '../pdf/layout'
 import { exportProjectPdf } from '../pdf/render'
-import { FOLDER_COLORS, FOLDER_TYPES, type FolderColorId, type FolderType } from '../library/folders'
+import { FOLDER_COLORS, FOLDER_TYPES, isFolderColor, type FolderColorId, type FolderType } from '../library/folders'
 import { TUNING_PRESETS } from '../model/presets'
+import { sectionAt, sectionRange, sectionStartsAt } from '../model/score'
 import {
   confirmDeleteBar,
   confirmDeleteSong,
@@ -12,11 +13,14 @@ import {
   createFolder,
   createSong,
   savePreset,
+  deleteSectionBars,
+  removeSection,
+  saveSection,
   setDialog,
   slug,
   useStore,
 } from '../store/useStore'
-import { Button, Field, SelectInput, TextInput } from './ui'
+import { Button, Field, NumberField, SelectInput, TextInput } from './ui'
 
 export function Dialogs() {
   const dialog = useStore((state) => state.dialog)
@@ -26,6 +30,7 @@ export function Dialogs() {
       {dialog.type === 'pdf' && <PdfDialog />}
       {dialog.type === 'shortcuts' && <ShortcutDialog />}
       {dialog.type === 'new' && <NewDialog />}
+      {dialog.type === 'section' && <SectionDialog />}
       {dialog.type === 'new-folder' && <FolderDialog />}
       {dialog.type === 'save-preset' && <PresetDialog />}
       {dialog.type === 'message' && <MessageDialog title={dialog.title} body={dialog.body} />}
@@ -113,6 +118,11 @@ function ShortcutDialog() {
     ['Arrow keys', 'Move the cursor'],
     ['Shift + arrows', 'Extend the selection'],
     ['0–9', 'Enter a fret'],
+    ['h / p', 'Hammer-on, pull-off'],
+    ['/ \\ s', 'Slide up, slide down, or slide to the next note'],
+    ['b / r / ~', 'Bend a whole step, release, vibrato'],
+    ['x / m / *', 'Dead note, palm mute, harmonic'],
+    ['t / l', 'Tap, let ring'],
     ['Enter', 'Commit the fret and advance'],
     ['Delete / Backspace', 'Remove the selected note'],
     ['Space', 'Play or pause'],
@@ -147,7 +157,7 @@ function NewDialog() {
   const [artist, setArtist] = useState('')
   const [subtitle, setSubtitle] = useState('')
   const [presetId, setPresetId] = useState('guitar-standard')
-  const [tempo, setTempo] = useState('100')
+  const [tempo, setTempo] = useState(100)
   return (
     <Frame title="New composition">
       <form
@@ -155,7 +165,7 @@ function NewDialog() {
         onSubmit={(event) => {
           event.preventDefault()
           if (!title.trim()) return
-          void createSong({ title, artist, subtitle, presetId, tempo: Number(tempo) })
+          void createSong({ title, artist, subtitle, presetId, tempo })
         }}
       >
         <Field label="Title">
@@ -173,13 +183,80 @@ function NewDialog() {
           </SelectInput>
         </Field>
         <Field label="Tempo">
-          <TextInput aria-label="Tempo" type="number" min={40} max={280} value={tempo} onChange={(event) => setTempo(event.target.value)} />
+          <NumberField aria-label="Tempo" min={40} max={280} value={tempo} onValue={(value) => { if (value != null) setTempo(value) }} />
         </Field>
         <div className="flex justify-end gap-2">
           <Button type="button" onClick={() => setDialog(null)}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={!title.trim()}>Create</Button>
         </div>
       </form>
+    </Frame>
+  )
+}
+
+function SectionDialog() {
+  const project = useStore((state) => state.history.present)
+  const index = useStore((state) => state.cursor.measureIndex)
+  const record = sectionAt(project, index)
+  const existing = record?.name ?? ''
+  let order = 0
+  for (let cursor = 0; cursor < index; cursor += 1) if (sectionStartsAt(project, cursor)) order += 1
+  const shown = isFolderColor(record?.color) ? record.color : FOLDER_COLORS[order % FOLDER_COLORS.length].id
+  const range = sectionRange(project, index)
+  const bars = range ? range.end - range.start : 0
+  const canDropBars = bars > 0 && project.measures.length - bars >= 1
+  const [name, setName] = useState(existing)
+  const [color, setColor] = useState<FolderColorId>(shown)
+  const colorLabel = useId()
+  const unchanged = Boolean(existing) && name.trim() === existing && color === shown
+  return (
+    <Frame title={existing || `Section at measure ${index + 1}`}>
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (!name.trim() || unchanged) return
+          saveSection(name, color)
+        }}
+      >
+        <Field label="Name">
+          <TextInput aria-label="Section name" value={name} placeholder="Intro" autoFocus onChange={(event) => setName(event.target.value)} />
+        </Field>
+        <div className="flex flex-col gap-1 text-[12px] text-muted">
+          <span id={colorLabel}>Color</span>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby={colorLabel}>
+            {FOLDER_COLORS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="radio"
+                aria-checked={color === item.id}
+                aria-label={item.name}
+                className={`h-8 w-8 rounded-full ${color === item.id ? 'outline outline-2 outline-offset-2 outline-on' : ''}`}
+                style={{ background: item.bg, boxShadow: `inset 0 0 0 1px ${item.ink}` }}
+                onClick={() => setColor(item.id)}
+              />
+            ))}
+          </div>
+        </div>
+        <div className="flex justify-end gap-2">
+          <Button type="button" onClick={() => setDialog(null)}>Cancel</Button>
+          <Button type="submit" variant="primary" disabled={!name.trim() || unchanged}>Save</Button>
+        </div>
+      </form>
+      {existing && (
+        <div className="mt-4 flex flex-col gap-2 border-t border-line pt-4">
+          <Button type="button" className="w-full justify-start" onClick={() => removeSection()}>Delete section</Button>
+          <Button type="button" className="w-full justify-start" variant="danger" disabled={!canDropBars} onClick={() => deleteSectionBars()}>
+            {bars === 1 ? 'Delete the bar in this section' : `Delete all ${bars} bars in this section`}
+          </Button>
+          <p className="text-[12px] leading-relaxed text-muted">
+            {canDropBars
+              ? 'Delete section removes the name. The bars stay. Deleting the bars removes this part of the song, up to the next section.'
+              : 'Delete section removes the name. These bars are the whole song, so they stay.'}
+          </p>
+        </div>
+      )}
     </Frame>
   )
 }
@@ -319,10 +396,10 @@ function PdfDialog() {
           </SelectInput>
         </Field>
         <Field label="Measures per system">
-          <TextInput aria-label="Measures per system" type="number" min={1} max={8} value={options.measuresPerSystem} onChange={(event) => patch({ measuresPerSystem: Number(event.target.value) })} />
+          <NumberField aria-label="Measures per system" min={1} max={8} value={options.measuresPerSystem} onValue={(value) => { if (value != null) patch({ measuresPerSystem: value }) }} />
         </Field>
         <Field label="Text size">
-          <TextInput aria-label="Fret text size" type="number" min={8} max={18} value={options.fontSize} onChange={(event) => patch({ fontSize: Number(event.target.value) })} />
+          <NumberField aria-label="Fret text size" min={8} max={18} value={options.fontSize} onValue={(value) => { if (value != null) patch({ fontSize: value }) }} />
         </Field>
         <label className="flex items-end gap-2 pb-2 text-[13px] text-ink">
           <input type="checkbox" checked={options.showRhythm} onChange={(event) => patch({ showRhythm: event.target.checked })} />

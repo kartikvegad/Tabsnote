@@ -7,11 +7,16 @@ import { builtinPreset } from './presets'
 import {
   applyTuning,
   copyNotes,
+  deleteMeasure,
   deleteNotes,
   pasteClipboard,
   placeNote,
   removeString,
   renameString,
+  sectionNameAt,
+  sectionRange,
+  setLyric,
+  setSection,
   setStringPitch,
 } from './score'
 
@@ -97,5 +102,34 @@ describe('editing', () => {
     expect(events).toHaveLength(2)
     expect(events.map((event) => event.midi).sort((a, b) => a - b)).toEqual([42, 66])
     expect(events.every((event) => event.tick === 0)).toBe(true)
+  })
+
+  it('names a section through later measures and drops it when that bar is deleted', () => {
+    let project = createBlankProject()
+    project = setSection(project, 0, 'Intro')
+    project = setSection(project, 2, 'Ending')
+    expect(sectionNameAt(project, 1)).toBe('Intro')
+    expect(sectionNameAt(project, 2)).toBe('Ending')
+    expect(sectionRange(project, 0)).toEqual({ start: 0, end: 2 })
+    expect(sectionRange(project, 2)).toEqual({ start: 2, end: 4 })
+    project = setSection(project, 0, '  ')
+    expect(sectionNameAt(project, 1)).toBeNull()
+    project = setSection(project, 0, 'Intro')
+    const removed = deleteMeasure(project, 0)
+    expect(removed.ok).toBe(true)
+    if (!removed.ok) return
+    expect(removed.project.sections?.map((section) => section.name)).toEqual(['Ending'])
+    expect(sectionNameAt(removed.project, 0)).toBeNull()
+    expect(sectionNameAt(removed.project, 1)).toBe('Ending')
+  })
+
+  it('keeps one lyric on a beat and clears it when the text is blank', () => {
+    let project = createBlankProject()
+    project = setLyric(project, 0, 0, 'Cha')
+    project = setLyric(project, 0, 0, 'Chahun')
+    project = setLyric(project, 0, 480, 'main')
+    expect(project.measures[0].lyrics?.map((lyric) => lyric.text)).toEqual(['Chahun', 'main'])
+    project = setLyric(project, 0, 0, '   ')
+    expect(project.measures[0].lyrics?.map((lyric) => lyric.text)).toEqual(['main'])
   })
 })

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { exportAscii, importAscii } from './ascii'
 import { memoryRepository } from '../persistence/db'
 import { createBlankProject, createDemoProject } from './project'
+import { setLyric, setSection } from './score'
 import { exportEnvelope, parseProjectFile } from './validate'
 
 describe('persistence', () => {
@@ -13,6 +14,12 @@ describe('persistence', () => {
     expect(parsed.project.title).toBe('Lantern Study')
     expect(parsed.project.measures.length).toBe(project.measures.length)
     expect(parsed.project.measures[0].notes.length).toBeGreaterThan(0)
+    const withWords = setSection(setLyric(parsed.project, 0, 0, 'Lantern'), 0, 'Intro')
+    const again = parseProjectFile(exportEnvelope(withWords))
+    expect(again.ok).toBe(true)
+    if (!again.ok) return
+    expect(again.project.sections?.[0]?.name).toBe('Intro')
+    expect(again.project.measures[0].lyrics?.[0]?.text).toBe('Lantern')
     const bad = parseProjectFile({ format: 'tabsnote-project', version: 9, project: {} })
     expect(bad.ok).toBe(false)
     if (!bad.ok) expect(bad.error).toMatch(/version/i)
